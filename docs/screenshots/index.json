@@ -1,0 +1,107 @@
+[
+  {
+    "route": "/",
+    "file": "home.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/scorecard",
+    "file": "scorecard.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/cfo/summary",
+    "file": "cfo-summary.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/pnl",
+    "file": "pnl.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/cfo/income-statement",
+    "file": "cfo-income-statement.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/pnl/summary",
+    "file": "pnl-summary.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/analysis/pnl",
+    "file": "analysis-pnl.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/analysis/expense",
+    "file": "analysis-expense.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/pnl/pareto",
+    "file": "pnl-pareto.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/analysis/unit-economics",
+    "file": "analysis-unit-economics.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/analysis/unit-economics/cost-to-serve",
+    "file": "analysis-unit-economics-cost-to-serve.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/analysis/unit-economics/profit-centers",
+    "file": "analysis-unit-economics-profit-centers.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/analysis/unit-economics/opportunity",
+    "file": "analysis-unit-economics-opportunity.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/bs",
+    "file": "bs.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/cfo/balance-sheet",
+    "file": "cfo-balance-sheet.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/cfo/balance-sheet/composition",
+    "file": "cfo-balance-sheet-composition.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/cfo/balance-sheet/roe",
+    "file": "cfo-balance-sheet-roe.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/cf",
+    "file": "cf.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/cfo/cash-flow",
+    "file": "cfo-cash-flow.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/sales/pareto",
+    "file": "sales-pareto.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/explore",
+    "file": "explore.png",
+    "title": "Finance Demo"
+  }
+]

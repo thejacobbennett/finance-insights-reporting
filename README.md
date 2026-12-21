@@ -1,0 +1,61 @@
+# Finance Insights
+
+A financial reporting web app for **Summit Ridge Holdings**, a fictional industrial manufacturer: eight companies
+across four segments, four currencies, and a July–June fiscal year. Every number is synthetic.
+
+**Live demo:** https://thejacobbennett.github.io/finance-insights-reporting/
+
+![Scorecard](docs/screenshots/scorecard.png)
+
+## What it covers
+
+| Section | Pages |
+|---|---|
+| Executive | Scorecard (KPIs and ratios against budget, plan and prior year) · CFO Summary (income statement, balance sheet and cash flow side by side) |
+| Income Statement | Matrix (drillable to GL account and journal entry) · Period Analysis · Financial Summary · P&L Analysis (growth, margins, profitability by unit, heat map) · Expense Analysis · Pareto |
+| Unit Economics | Revenue, cost and profit per gallon, barrel or short ton, by plant · Cost to Serve · Profit Centers · Opportunity (what closing the gap to the best quartile is worth) |
+| Balance Sheet | Matrix · Analysis · Composition · Return on Equity (DuPont) |
+| Cash Flow | Matrix · Analysis |
+| Sales | Pareto (which businesses make up 80% of sales and volume) |
+| Self-service | Explore: pick fields and values, see a table, matrix or chart |
+
+A global **Eliminate intercompany** filter removes the group's internal management fee from every page, as a
+consolidation would.
+
+## How it's built
+
+- **React 19 + TypeScript + Vite + Tailwind**, deployed in production as a
+  [Microsoft Fabric](https://learn.microsoft.com/fabric/) app (Rayfin) that queries a Power BI semantic model in DAX
+  as the signed-in user.
+- **Model profiles** (`src/profile`): the pages are written against one canonical model; a profile maps tables,
+  columns and literals to another model's names, so the same code runs on more than one semantic model.
+- **Variants** (`src/profile/variant.ts`): the same code ships as several apps (full reporting, a budgeting app,
+  and this trimmed one).
+- **Synthetic data**: a seeded generator produces balanced journal entries (billing, payroll, depreciation,
+  intercompany fees, tax), period-end balance sheets that balance in every currency, budget and plan, and invoice
+  volumes that tie to the ledger within month-end accrual timing.
+
+## This repository
+
+This is the static build of the app. It has no backend: `VITE_STATIC_DATA=true` answers every query from the
+recorded results in `public/fixtures/` (`src/services/staticData.ts`), captured by clicking through the live app.
+Filter combinations that weren't recorded show no data.
+
+```
+pnpm install
+pnpm dev                 # http://localhost:5173
+pnpm build && pnpm screenshots
+```
+
+Pushes to `main` deploy to GitHub Pages (`.github/workflows/pages.yml`).
+
+The source lives in a private repository and is exported here by a script that records fresh results, copies the
+code without credentials or internal names, builds it and scans it, so this copy follows the live app.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![CFO Summary](docs/screenshots/cfo-summary.png) | ![Income statement](docs/screenshots/pnl.png) |
+| ![P&L Analysis](docs/screenshots/analysis-pnl.png) | ![Unit Economics](docs/screenshots/analysis-unit-economics.png) |
+| ![Balance Sheet](docs/screenshots/cfo-balance-sheet.png) | ![Expense Analysis](docs/screenshots/analysis-expense.png) |

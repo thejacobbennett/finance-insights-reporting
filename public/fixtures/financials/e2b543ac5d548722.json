@@ -1,0 +1,1 @@
+{"status":"success","requestId":"static","table":{"columns":[{"name":"zHelper_BalSheet_FinancialsStructure[AccountTypeGroupName]","dataType":"unknown"},{"name":"[sort]","dataType":"unknown"}],"rows":[["Assets",1],["Liabilities",2],["Minority Interests",3],["Stockholders' Equity",4],["Liquidity",6],["Working Capital Effeciency",7],["Capital Structure",8],["Balance Check",5]]}}

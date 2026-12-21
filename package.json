@@ -1,0 +1,39 @@
+{
+  "name": "finance-insights-reporting",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Finance Insights (Focused): a financial reporting web app for a fictional manufacturer, built on Microsoft Fabric and Rayfin, published here as a static build with recorded data.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build && node scripts/spa-fallback.mjs",
+    "preview": "vite preview",
+    "screenshots": "node scripts/screenshots.mjs"
+  },
+  "dependencies": {
+    "@azure/msal-browser": "^5.23.0",
+    "@microsoft/rayfin-auth-provider-fabric": "^1.35.1",
+    "@microsoft/rayfin-client": "^1.35.1",
+    "@microsoft/rayfin-connector-fabric-semanticmodel": "^1.35.1",
+    "@microsoft/rayfin-connectors": "^1.35.1",
+    "@microsoft/rayfin-core": "^1.35.1",
+    "@microsoft/rayfin-data": "^1.35.1",
+    "@microsoft/rayfin-local-dev": "^1.35.1",
+    "@tailwindcss/vite": "^4.1.11",
+    "html-to-image": "^1.11.13",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.1.1",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react-swc": "^4.2.2",
+    "playwright": "1.56.1",
+    "tailwindcss": "^4.1.11",
+    "typescript": "^5.8.3",
+    "vite": "^7.3.2"
+  }
+}

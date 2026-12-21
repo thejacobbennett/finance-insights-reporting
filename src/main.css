@@ -1,0 +1,167 @@
+@import 'tailwindcss';
+@import './styles/modern.css';
+@import './styles/modern-dark.generated.css';
+@import './styles/explore.css';
+
+@custom-variant dark (&:is(.dark *));
+/* The app's own dark mode (Modern · Dark sets data-mode="dark" on <html>, see hooks/useTheme.ts). */
+@custom-variant night (&:is([data-mode='dark'] *));
+
+/* Not inline: utilities read these variables, so the Modern theme (below) can redefine them. */
+@theme {
+  --color-blue-50: oklch(0.97 0.014 254.6);
+  --color-blue-100: oklch(0.932 0.032 255.6);
+  --color-blue-500: oklch(0.623 0.214 259.1);
+  --color-blue-600: oklch(0.546 0.245 262.9);
+  --color-blue-700: oklch(0.488 0.243 264.4);
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  /* Report palette: ink headers, warm paper background, Summit Ridge yellow accents. */
+  --color-ink: #1c1c1c;
+  --color-paper: #f2f1ec;
+  --color-line: #e3e1d9;
+  --color-soft: #f5f4ef;
+  --color-muted: #6b6a66;
+  --color-brand: #ffcd00;
+  --color-brand-soft: #fdf3cf;
+  /* Rows tied to another slicer's selection (companies the selected profit centers post to). */
+  --color-related: #1d6fa5;
+  --color-related-soft: #e6f1f8;
+  --color-neg: #b42318;
+}
+
+/*
+ * Text size for the whole app. Pixel font sizes are rewritten at build time to multiply by this (dev/fontScale.ts);
+ * Tailwind's named sizes (text-xs … text-3xl) are scaled in @theme below. Spacing isn't touched, so only text
+ * grows. 1 = the original sizes.
+ */
+:root {
+  --ui-font-scale: 1.07;
+}
+@theme {
+  --text-xs: calc(0.75rem * var(--ui-font-scale));
+  --text-sm: calc(0.875rem * var(--ui-font-scale));
+  --text-base: calc(1rem * var(--ui-font-scale));
+  --text-lg: calc(1.125rem * var(--ui-font-scale));
+  --text-xl: calc(1.25rem * var(--ui-font-scale));
+  --text-2xl: calc(1.5rem * var(--ui-font-scale));
+  --text-3xl: calc(1.875rem * var(--ui-font-scale));
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/*
+ * Every table row highlights Summit Ridge yellow on hover (matrices, analysis tables,
+ * Insights answers). Unlayered, so it beats row/cell background utilities such
+ * as a sticky cell's bg-white; selected matrix rows keep their stronger yellow.
+ */
+tbody tr:not([data-selected]):hover,
+tbody tr:not([data-selected]):hover > :is(td, th) {
+  background-color: #fff8db;
+}
+
+/* Focus mode: charts grow with the window but always fit on screen. */
+.visual-focused svg.w-full {
+  max-height: calc(100vh - 9rem);
+}
+/* With the table underneath, the chart shrinks so both fit on screen. */
+.visual-focused.visual-with-table svg.w-full {
+  max-height: 42vh;
+}
+
+/* Table header rows follow the page while it scrolls (see usePinnedHeaders). */
+.pin-heads table > thead > tr > th {
+  transform: translateY(var(--pinned-head, 0px));
+}
+.pin-heads table > thead > tr > th:not(.sticky) {
+  position: relative;
+  z-index: 20;
+}
+/* The frozen first-column header ("$ in millions") stays above the body's own frozen first column as both move. */
+.pin-heads table > thead > tr > th.sticky {
+  z-index: 30;
+}
+.pin-heads table > thead > tr {
+  background-color: inherit;
+}
+.pin-heads table > thead > tr > th:not([class*='bg-']) {
+  background-color: inherit;
+}
+.pin-heads table > thead[data-pinned='true'] > tr > th {
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.12);
+}
+
+/* Column resizing (see useColumnResize): the grabbable right edge of a header cell, and a resized table. */
+table > thead > tr > th.col-resize-hot {
+  cursor: col-resize;
+  box-shadow: inset -3px 0 0 #ffcd00;
+}
+body.col-resizing,
+body.col-resizing * {
+  cursor: col-resize !important;
+  user-select: none;
+}
+table.cols-fixed > thead > tr > th,
+table.cols-fixed > tbody > tr > :is(th, td):not(:focus-within) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* PDF export (lib/pagePdf.ts): button slicers and screen-only toggles are left out of the page picture
+   (their choices are listed in the PDF header). */
+.pdf-capture [role='group'][aria-label],
+.pdf-capture [data-pdf-hide] {
+  display: none !important;
+}
+/* No scrollbars in the PDF picture: scrolling boxes show what is in view. */
+.pdf-capture .overflow-x-auto,
+.pdf-capture .overflow-auto {
+  overflow: hidden !important;
+}
+/* A chart wider than its card is shrunk to the card's width in the PDF rather than cut off. */
+.pdf-capture [data-pdf-fit] {
+  width: 100% !important;
+}
+
+/* The pinned sideways scrollbar for a wide table whose own scrollbar is below the screen (useFloatingScrollbar). */
+.float-hscroll {
+  position: fixed;
+  z-index: 60;
+  height: 14px;
+  overflow-x: scroll;
+  overflow-y: hidden;
+  display: none;
+  background: rgb(244 243 238 / 0.92);
+  border-top: 1px solid var(--color-line);
+  border-radius: 0 0 6px 6px;
+  scrollbar-width: auto;
+  scrollbar-color: #b3b2ac transparent;
+}
+.float-hscroll::-webkit-scrollbar {
+  height: 12px;
+}
+.float-hscroll::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: #b3b2ac;
+}
+.float-hscroll::-webkit-scrollbar-thumb:hover {
+  background: #8a8e93;
+}
+html[data-ui='modern'][data-mode='dark'] .float-hscroll {
+  background: rgb(28 31 34 / 0.92);
+  scrollbar-color: #4a5056 transparent;
+}

@@ -1,0 +1,8 @@
+# Install scripts pnpm may run: the compilers the build needs. The Fabric sign-in packages' native helpers
+# (keytar, msal-node-extensions) and protobufjs aren't used by the static build.
+allowBuilds:
+  '@swc/core': true
+  esbuild: true
+  '@azure/msal-node-extensions': false
+  keytar: false
+  protobufjs: false

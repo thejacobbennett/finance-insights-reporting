@@ -1,0 +1,33 @@
+/* Explore (self-service) charts: categorical series in a fixed order, validated for colour-vision
+   deficiency in light and dark (dataviz reference palette). Dark mode uses its own steps. */
+.explore-viz {
+  --ss-1: #2a78d6;
+  --ss-2: #eb6834;
+  --ss-3: #1baf7a;
+  --ss-4: #eda100;
+  --ss-5: #e87ba4;
+  --ss-6: #008300;
+  --ss-7: #4a3aa7;
+  --ss-8: #e34948;
+  --ss-grid: #e6e5df;
+  --ss-axis: #6b6a66;
+  --ss-text: #3a3936;
+  --ss-hover: rgba(97, 116, 135, 0.08);
+  --ss-surface: #ffffff;
+}
+
+html[data-ui='modern'][data-mode='dark'] .explore-viz {
+  --ss-1: #3987e5;
+  --ss-2: #d95926;
+  --ss-3: #199e70;
+  --ss-4: #c98500;
+  --ss-5: #d55181;
+  --ss-6: #008300;
+  --ss-7: #9085e9;
+  --ss-8: #e66767;
+  --ss-grid: #33373b;
+  --ss-axis: #9a9fa3;
+  --ss-text: #d6d9d8;
+  --ss-hover: rgba(147, 166, 186, 0.12);
+  --ss-surface: #1d2124;
+}

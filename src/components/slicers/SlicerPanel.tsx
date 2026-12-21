@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 
 import { useReport } from '@/hooks/ReportContext';
+import { IntercompanyToggle, useLegendShown } from '@/components/ScopeBar';
 import { hasFeature } from '@/profile';
 import { PRESELECT_ALL } from '@/services/staticData';
 import { useDax } from '@/hooks/useDax';
@@ -35,6 +36,7 @@ interface Props {
  */
 export function SlicerPanel({ views, children }: Props) {
   const { filters, setFilters } = useReport();
+  const legendShown = useLegendShown();
   const { width, asideRef, handleProps } = useResizableWidth();
   const [collapsed, setCollapsed] = useCollapsed();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -153,7 +155,7 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
     (companies: string[]) => {
       const all = companyTree.flatMap((n) => n.leaves);
       return PRESELECT_ALL && companies.length && companies.length === all.length
-        ? { columns: [COMPANY_COLUMNS[2]], tuples: companies.map((c) => [c]) }
+        ? { columns: [COMPANY_COLUMNS[2]], tuples: companies.map((c) => [c]), all: true }
         : toScope(companyTree, companies, COMPANY_COLUMNS);
     },
     [companyTree]
@@ -289,19 +291,11 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
           onRetry={retryLists}
           emptyText={asOfKey ? 'No profit centers with actual postings this fiscal year.' : undefined}
         />
-        {hasFeature('intercompany') && (
-          <label
-            className="flex items-start gap-2 cursor-pointer select-none text-[11.5px] text-gray-700"
-            title="Leaves out ledger lines with another group company (trading partner set), as consolidation eliminations would. Budget and plan are unaffected."
-          >
-            <input
-              type="checkbox"
-              checked={!!filters.excludeIntercompany}
-              onChange={(e) => setFilters({ excludeIntercompany: e.target.checked })}
-              className="mt-0.5 w-3.5 h-3.5 accent-ink cursor-pointer"
-            />
-            Eliminate intercompany
-          </label>
+        {/* Beside the period toggles at the top of the page when the page shows them; here otherwise. */}
+        {hasFeature('intercompany') && !legendShown && (
+          <div className="text-[11.5px] text-gray-700">
+            <IntercompanyToggle />
+          </div>
         )}
       </div>
 

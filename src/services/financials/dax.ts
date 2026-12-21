@@ -10,6 +10,8 @@ export interface HierarchyScope {
   /** Hierarchy columns from the top, e.g. [Business Segment, CompanyGroup]; empty = no filter (Select all). */
   columns: string[];
   tuples: string[][];
+  /** Every value is selected (even when the filter names each one, as the static build's does). */
+  all?: boolean;
 }
 
 /** Slicer state shared by every page, applied the same way Power BI applies it. */
@@ -314,13 +316,29 @@ const PC_COMPANIES_TEXT = `
       & IF(n > ${PC_COMPANIES_SHOWN}, " +" & (n - ${PC_COMPANIES_SHOWN}) & " more")`;
 
 /** Header text measures shown above each matrix. */
+/** Slicer level → its label in the scope chip. */
+const SCOPE_LEVELS = ['Segment(s)', 'Company Group(s)', 'Company(s)'];
+
+/**
+ * The Company slicer's selection as the scope chip's text, at the level it was picked: "Segment(s): *" for everything,
+ * else the segments, company groups or companies chosen ("+N more" past five). Null without a company selection.
+ */
+export function companyScopeText(f: Pick<Filters, 'companyScope'>): string | null {
+  const s = f.companyScope;
+  if (!s) return null;
+  if (s.all || !s.columns.length) return str('Segment(s): *');
+  const names = [...new Set(s.tuples.map((t) => t[t.length - 1]))];
+  const shown = names.length > 5 ? `${names.slice(0, 5).join(', ')} +${names.length - 5} more` : names.join(', ');
+  return str(`${SCOPE_LEVELS[s.columns.length - 1] ?? 'Company(s)'}: ${shown}`);
+}
+
 export const headerQuery = (filters: Filters) => `
 EVALUATE
 SUMMARIZECOLUMNS(
   ${filterArgs(filters).join(',\n  ')},
   "refresh", [z_LastRefreshDate],
   "asOf", [SelectedFiscalYearPeriodTitle],
-  "company", ${!companyFiltered(filters) && profitCenterArg(filters) ? PC_COMPANIES_TEXT : '[SelectedCompanyText]'},
+  "company", ${companyScopeText(filters) ?? (!companyFiltered(filters) && profitCenterArg(filters) ? PC_COMPANIES_TEXT : '[SelectedCompanyText]')},
   "pc", [SelectedProfitCenterText],
   "period", [SelectedFiscalPeriodsText]
 )`;

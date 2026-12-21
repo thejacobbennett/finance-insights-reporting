@@ -38,7 +38,7 @@ export function toScope(tree: TreeNode[], selected: string[], columns: string[])
   if (!selected.length) return undefined;
   const sel = new Set(selected);
   // Everything selected is "Select all": no filter, as in Power BI.
-  if (tree.every((n) => n.leaves.every((l) => sel.has(l)))) return { columns: [], tuples: [] };
+  if (tree.every((n) => n.leaves.every((l) => sel.has(l)))) return { columns: [], tuples: [], all: true };
   // Topmost fully selected nodes, with their tree nodes for expansion below.
   const collapsed: { path: string[]; node: TreeNode }[] = [];
   const walk = (nodes: TreeNode[], path: string[]) => {

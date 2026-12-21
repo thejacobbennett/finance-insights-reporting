@@ -5,6 +5,15 @@ across four segments, four currencies, and a July–June fiscal year. Every numb
 
 **Live demo:** https://thejacobbennett.github.io/finance-insights-reporting/
 
+> **About this copy.** The app was built as a **Microsoft Fabric app** (on Fabric's Rayfin app platform): it runs
+> inside Fabric, signs users in with Microsoft Entra ID, and queries a Power BI semantic model live. This repository
+> is a version converted for public display: the same code, built to run on GitHub Pages with no sign-in and no
+> backend, answering from results recorded from the live model. References to Fabric and Rayfin in the code belong
+> to the original app; the demo here doesn't use them.
+>
+> Because the data is recorded, the demo covers every company together, each segment on its own, and the
+> intercompany toggle. Other filter combinations show a note instead of data.
+
 ![Scorecard](docs/screenshots/scorecard.png)
 
 ## What it covers
@@ -24,9 +33,9 @@ consolidation would.
 
 ## How it's built
 
-- **React 19 + TypeScript + Vite + Tailwind**, deployed in production as a
+- **React 19 + TypeScript + Vite + Tailwind**. In production it's a
   [Microsoft Fabric](https://learn.microsoft.com/fabric/) app (Rayfin) that queries a Power BI semantic model in DAX
-  as the signed-in user.
+  as the signed-in user, through Fabric connectors.
 - **Model profiles** (`src/profile`): the pages are written against one canonical model; a profile maps tables,
   columns and literals to another model's names, so the same code runs on more than one semantic model.
 - **Variants** (`src/profile/variant.ts`): the same code ships as several apps (full reporting, a budgeting app,
@@ -37,9 +46,9 @@ consolidation would.
 
 ## This repository
 
-This is the static build of the app. It has no backend: `VITE_STATIC_DATA=true` answers every query from the
-recorded results in `public/fixtures/` (`src/services/staticData.ts`), captured by clicking through the live app.
-Filter combinations that weren't recorded show no data.
+This is the static build of the Fabric app. It has no backend: `VITE_STATIC_DATA=true` swaps Fabric sign-in for a
+demo viewer and answers every query from the recorded results in `public/fixtures/` (`src/services/staticData.ts`),
+captured by clicking through the live app. Filter combinations that weren't recorded show a note and no data.
 
 ```
 pnpm install

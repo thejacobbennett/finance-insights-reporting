@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Finance Insights (Focused): a financial reporting web app for a fictional manufacturer, built on Microsoft Fabric and Rayfin, published here as a static build with recorded data.",
+  "description": "Finance Insights: a Microsoft Fabric (Rayfin) financial reporting app for a fictional manufacturer, converted to a static build with recorded data for public display.",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build && node scripts/spa-fallback.mjs",

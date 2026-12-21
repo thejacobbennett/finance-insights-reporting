@@ -21,8 +21,19 @@ export const PRESELECT_ALL = STATIC_DATA || import.meta.env.VITE_PRESELECT_ALL =
 const EMPTY = (): SemanticModelQueryResult =>
   ({ status: 'success', table: { columns: [], rows: [] }, requestId: 'static' }) as unknown as SemanticModelQueryResult;
 
+/** Told each time a query has no recorded result (StaticMissNotice shows it). */
+const missListeners = new Set<() => void>();
+export function onStaticMiss(listener: () => void): () => void {
+  missListeners.add(listener);
+  return () => missListeners.delete(listener);
+}
+
 export async function staticExecute(query: string, model: string): Promise<SemanticModelQueryResult> {
   const res = await fetch(`${import.meta.env.BASE_URL}fixtures/${fixturePath(model, query)}`);
-  if (!res.ok) return EMPTY();
+  // A missing file can come back as the site's HTML fallback page (status 200 on some hosts): that's a miss too.
+  if (!res.ok || !res.headers.get('content-type')?.includes('json')) {
+    missListeners.forEach((l) => l());
+    return EMPTY();
+  }
   return (await res.json()) as SemanticModelQueryResult;
 }

@@ -9,6 +9,7 @@ import { PageTabs, SideNav, ThemeToggle, useNavCollapsed } from '@/components/mo
 import { pageHas, sectionOf } from '@/components/navigation';
 import { docFor } from '@/docs/content';
 import { useReport } from '@/hooks/ReportContext';
+import { StaticMissNotice } from '@/components/StaticMissNotice';
 import { useColumnResize } from '@/hooks/useColumnResize';
 import { useFloatingScrollbar } from '@/hooks/useFloatingScrollbar';
 import { usePinnedHeaders } from '@/hooks/usePinnedHeader';
@@ -79,7 +80,10 @@ export function ReportLayout({
       <SelectionScrim />
     </>
   ) : (
-    children
+    <>
+      <StaticMissNotice />
+      {children}
+    </>
   );
   const exportMenu = exportable && <ExportMenu main={() => body.current?.querySelector('main') ?? null} refreshed={refresh || undefined} title={title} section={section?.label} />;
   const resetButton = resettable && (

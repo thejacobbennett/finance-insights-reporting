@@ -145,16 +145,24 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
     [pcs.rows]
   );
 
-  // Static build and recording (PRESELECT_ALL): start on every company once the list loads. Each is named in the
-  // filter, not "Select all" (no filter): the model's statement measures blank out unless companies are filtered.
-  const preselected = useRef(false);
+  // Static build and recording (PRESELECT_ALL): every company selected is a filter naming each one, not "Select
+  // all" (no filter), because the model's statement measures blank out unless companies are filtered, and so the
+  // static build's "Select all" asks the queries that were recorded. It returns there whenever nothing is selected
+  // (first load, Reset, clearing), since the static build has no data for an empty selection.
+  const companyScopeOf = useCallback(
+    (companies: string[]) => {
+      const all = companyTree.flatMap((n) => n.leaves);
+      return PRESELECT_ALL && companies.length && companies.length === all.length
+        ? { columns: [COMPANY_COLUMNS[2]], tuples: companies.map((c) => [c]) }
+        : toScope(companyTree, companies, COMPANY_COLUMNS);
+    },
+    [companyTree]
+  );
   useEffect(() => {
-    if (!PRESELECT_ALL || preselected.current || !companyTree.length) return;
-    preselected.current = true;
-    if (filters.companies.length || filters.profitCenters.length) return;
+    if (!PRESELECT_ALL || !companyTree.length || filters.companies.length || filters.profitCenters.length) return;
     const all = companyTree.flatMap((n) => n.leaves);
-    setFilters({ companies: all, companyScope: { columns: [COMPANY_COLUMNS[2]], tuples: all.map((c) => [c]) } });
-  }, [companyTree, filters.companies.length, filters.profitCenters.length, setFilters]);
+    setFilters({ companies: all, companyScope: companyScopeOf(all) });
+  }, [companyTree, filters.companies.length, filters.profitCenters.length, setFilters, companyScopeOf]);
 
   // Fitting the content never shrinks the panel between pages: the widest fit so far is its floor.
   useEffect(() => {
@@ -257,9 +265,7 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
           searchLabel="Search companies"
           tree={companyTree}
           selected={filters.companies}
-          onChange={(companies) =>
-            setFilters({ companies, companyScope: toScope(companyTree, companies, COMPANY_COLUMNS) })
-          }
+          onChange={(companies) => setFilters({ companies, companyScope: companyScopeOf(companies) })}
           loading={companies.loading || (waitingForPeriod && !periods.error)}
           error={companiesError}
           onRetry={retryLists}

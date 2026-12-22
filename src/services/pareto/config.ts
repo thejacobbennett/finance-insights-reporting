@@ -85,12 +85,14 @@ const SEG = profile.volumeSegment.name;
 const PC = 'DIM_SAP_HIERARCHY_PCDEMO';
 const IS = 'DIM_SAP_HIERARCHY_1INCSTMT';
 const BS = 'DIM_SAP_HIERARCHY_7BALSHEET';
+/** Organisation fields, top down: segment › company group › company, then the profit center hierarchy. */
 const ORG: ParetoDim[] = [
-  { key: 'pc', label: 'Profit Center', column: `${PC}[ProfitCenter]`, noun: 'profit centers' },
-  { key: 'pcl3', label: 'Profit Center L3', column: `${PC}[ProfitCenterL3]`, noun: 'profit center L3s' },
-  { key: 'pcl2', label: 'Profit Center L2', column: `${PC}[ProfitCenterL2]`, noun: 'profit center L2s' },
-  { key: 'company', label: 'Company', column: 'DIM_COMPANY[CompanyNameWithCode]', noun: 'companies' },
+  { key: 'segment', label: 'Segment', column: 'DIM_COMPANY[Business Segment]', noun: 'segments' },
   { key: 'group', label: 'Company Group', column: 'DIM_COMPANY[CompanyGroup]', noun: 'company groups' },
+  { key: 'company', label: 'Company', column: 'DIM_COMPANY[CompanyNameWithCode]', noun: 'companies' },
+  { key: 'pcl2', label: 'Profit Center L2', column: `${PC}[ProfitCenterL2]`, noun: 'profit center L2s' },
+  { key: 'pcl3', label: 'Profit Center L3', column: `${PC}[ProfitCenterL3]`, noun: 'profit center L3s' },
+  { key: 'pc', label: 'Profit Center', column: `${PC}[ProfitCenter]`, noun: 'profit centers' },
 ];
 /** Income-statement account fields (the account hierarchy behind P&L / Expense Analysis, down to GL account). */
 const IS_ACCOUNTS: ParetoDim[] = [

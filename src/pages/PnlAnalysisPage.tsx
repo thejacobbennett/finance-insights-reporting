@@ -191,10 +191,12 @@ function Trends({ pl, info }: { pl: Pl; info: ShellInfo }) {
           </span>
         </div>
       </div>
+      {/* Short: three years of a few lines read fine flat, and the section stays above the fold with the summary. */}
       <LineChart
         labels={labels}
         format={fmt}
         axis={axis}
+        height={180}
         baseline={mode === 'index' ? 100 : undefined}
         series={shown.map((l) => ({ key: l.key, name: l.label, color: l.color, values: valuesOf(l.key) }))}
       />

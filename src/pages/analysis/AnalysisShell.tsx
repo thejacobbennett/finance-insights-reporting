@@ -42,10 +42,20 @@ export function AnalysisShell({
   const a = useAnalysisScope();
   const header = useDax(headerQuery(filters));
   const h = header.rows?.[0];
-  // Breakdowns start at companies only when the scope holds more than one with activity.
+  // Breakdowns start at the highest level the scope holds more than one of (with activity): segment, company group,
+  // company, else division.
+  const segments = useDax(a.window ? unitLinesQuery(a.scope, a.window, 'segment', []) : null);
+  const groups = useDax(a.window ? unitLinesQuery(a.scope, a.window, 'group', []) : null);
   const companies = useDax(a.window ? unitLinesQuery(a.scope, a.window, 'company', []) : null);
-  const companyCount = new Set((companies.rows ?? []).map((r) => r.CompanyNameWithCode)).size;
-  const topLevel: UnitLevel = companyCount > 1 ? 'company' : 'division';
+  const count = (rows: typeof companies.rows, col: string) => new Set((rows ?? []).map((r) => r[col])).size;
+  const topLevel: UnitLevel =
+    count(segments.rows, 'Business Segment') > 1
+      ? 'segment'
+      : count(groups.rows, 'CompanyGroup') > 1
+        ? 'group'
+        : count(companies.rows, 'CompanyNameWithCode') > 1
+          ? 'company'
+          : 'division';
   const contextRef = useRef<HTMLDivElement>(null);
   useStickyContext(contextRef);
 
@@ -104,4 +114,4 @@ export function useUnits(info: Pick<ShellInfo, 'scope' | 'window'>, level: UnitL
 
 /** Next level down the unit hierarchy (profit center is the bottom). */
 export const nextLevel = (level: UnitLevel): UnitLevel =>
-  level === 'company' ? 'division' : level === 'division' ? 'rollup' : 'pc';
+  level === 'segment' ? 'group' : level === 'group' ? 'company' : level === 'company' ? 'division' : level === 'division' ? 'rollup' : 'pc';

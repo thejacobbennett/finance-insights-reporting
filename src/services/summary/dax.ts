@@ -23,8 +23,13 @@ export const TIME_SHORT: Record<TimeDisplayed, string> = { 'Current Month': 'MTD
 // Financial Summary
 // ---------------------------------------------------------------------------
 
-/** Rows of the summary matrix, top down: Company Group › Company › Profit Center. */
-export const SUMMARY_LEVELS = ['DIM_COMPANY[CompanyGroup]', 'DIM_COMPANY[CompanyNameWithCode]', 'DIM_SAP_HIERARCHY_PCDEMO[ProfitCenter]'];
+/** Rows of the summary matrix, top down: Segment › Company Group › Company › Profit Center. */
+export const SUMMARY_LEVELS = [
+  'DIM_COMPANY[Business Segment]',
+  'DIM_COMPANY[CompanyGroup]',
+  'DIM_COMPANY[CompanyNameWithCode]',
+  'DIM_SAP_HIERARCHY_PCDEMO[ProfitCenter]',
+];
 export const bareName = (ref: string) => ref.replace(/^.*\[|\]$/g, '');
 
 /** "Report View": the middle column of each metric. */
@@ -103,7 +108,7 @@ export const SUMMARY_METRICS: SummaryMetric[] = [
 ];
 
 /**
- * Summary matrix rows at `depth` (0 = Company Group) beneath `under`, or the grand total when `depth` is null:
+ * Summary matrix rows at `depth` (0 = Segment) beneath `under`, or the grand total when `depth` is null:
  * each metric's actual and its Report View comparison (plan or prior year) for the Value Displayed window.
  */
 export function summaryMatrixQuery(f: Filters, t: TimeDisplayed, compare: Compare, depth: number | null, under: string[] = []): string {
@@ -116,7 +121,7 @@ export function summaryMatrixQuery(f: Filters, t: TimeDisplayed, compare: Compar
   ]);
 }
 
-/** A matrix row picked for the chart: Company Group, then Company, then Profit Center. */
+/** A matrix row picked for the chart: Segment, then Company Group, Company, Profit Center. */
 export const rowArgs = (path: string[]) => path.map((v, i) => treatas([v], SUMMARY_LEVELS[i]));
 
 /**

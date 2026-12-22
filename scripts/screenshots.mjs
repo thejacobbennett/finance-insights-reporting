@@ -27,7 +27,9 @@ for (let i = 0; i < 120; i++) {
 
 // PW_CHANNEL=msedge (or chrome) uses an installed browser instead of Playwright's download.
 const browser = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+// 80% zoom on a 1440×900 screen at 2× (same 2880×1800 image, more of the page in it).
+const ZOOM = 0.8;
+const page = await browser.newPage({ viewport: { width: Math.round(1440 / ZOOM), height: Math.round(900 / ZOOM) }, deviceScaleFactor: 2 * ZOOM });
 let pending = 0;
 let last = Date.now();
 const missing = new Map();

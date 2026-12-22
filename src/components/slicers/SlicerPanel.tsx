@@ -35,7 +35,7 @@ interface Props {
  * state, open branches and scroll position as you move between pages.
  */
 export function SlicerPanel({ views, children }: Props) {
-  const { filters, setFilters } = useReport();
+  const { filters, setFilters, resetKey } = useReport();
   const legendShown = useLegendShown();
   const { width, asideRef, handleProps } = useResizableWidth();
   const [collapsed, setCollapsed] = useCollapsed();
@@ -149,8 +149,8 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
 
   // Static build and recording (PRESELECT_ALL): every company selected is a filter naming each one, not "Select
   // all" (no filter), because the model's statement measures blank out unless companies are filtered, and so the
-  // static build's "Select all" asks the queries that were recorded. It returns there whenever nothing is selected
-  // (first load, Reset, clearing), since the static build has no data for an empty selection.
+  // static build's "Select all" asks the queries that were recorded. It starts there on first load and after
+  // Reset; clearing the selection ("Select all" again) leaves it empty, as in the live app.
   const companyScopeOf = useCallback(
     (companies: string[]) => {
       const all = companyTree.flatMap((n) => n.leaves);
@@ -160,11 +160,14 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
     },
     [companyTree]
   );
+  const preselectedFor = useRef<number | null>(null);
   useEffect(() => {
-    if (!PRESELECT_ALL || !companyTree.length || filters.companies.length || filters.profitCenters.length) return;
+    if (!PRESELECT_ALL || !companyTree.length || preselectedFor.current === resetKey) return;
+    preselectedFor.current = resetKey;
+    if (filters.companies.length || filters.profitCenters.length) return;
     const all = companyTree.flatMap((n) => n.leaves);
     setFilters({ companies: all, companyScope: companyScopeOf(all) });
-  }, [companyTree, filters.companies.length, filters.profitCenters.length, setFilters, companyScopeOf]);
+  }, [companyTree, filters.companies.length, filters.profitCenters.length, setFilters, companyScopeOf, resetKey]);
 
   // Fitting the content never shrinks the panel between pages: the widest fit so far is its floor.
   useEffect(() => {

@@ -197,7 +197,7 @@ export function TreeSlicer({ title, searchLabel = 'Search', tree, selected, onCh
     });
 
   return (
-    <section className="min-w-0">
+    <section className="min-w-0" aria-label={searchLabel}>
       <SlicerHeader loading={loading} note={selected.length ? `${selected.length} selected` : 'All'}>
         {title}
       </SlicerHeader>

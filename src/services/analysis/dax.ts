@@ -87,8 +87,14 @@ export const unitLinesQuery = (scope: Scope, w: YearWindow, level: UnitLevel, dr
     LINE_COLUMNS
   );
 
-/** The level a unit rolls up to (profit center → division, rollup → division, division → company). */
-export const PARENT_LEVEL: Partial<Record<UnitLevel, UnitLevel>> = { pc: 'division', rollup: 'division', division: 'company' };
+/** The level a unit rolls up to (profit center → division, rollup → division, division → company → group → segment). */
+export const PARENT_LEVEL: Partial<Record<UnitLevel, UnitLevel>> = {
+  pc: 'division',
+  rollup: 'division',
+  division: 'company',
+  company: 'group',
+  group: 'segment',
+};
 
 /** Each unit at `level` with its parent unit, for the "Parent" column. */
 export const unitParentsQuery = (scope: Scope, w: YearWindow, level: UnitLevel, drill: DrillStep[]) => {

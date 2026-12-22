@@ -11,8 +11,9 @@ across four segments, four currencies, and a July–June fiscal year. Every numb
 > backend, answering from results recorded from the live model. References to Fabric and Rayfin in the code belong
 > to the original app; the demo here doesn't use them.
 >
-> Because the data is recorded, the demo covers every company together, each segment on its own, and the
-> intercompany toggle. Other filter combinations show a note instead of data.
+> Because the data is recorded, the demo covers each page as it opens, with every company or any one segment,
+> company group, company or profit center selected, and the intercompany toggle. Other filter combinations show a
+> note instead of data.
 
 ![Scorecard](docs/screenshots/scorecard.png)
 

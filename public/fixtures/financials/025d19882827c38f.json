@@ -1,0 +1,1 @@
+{"status":"success","requestId":"static","table":{"columns":[{"name":"Date_FiscalPeriod[YearMonthDefaultAll]","dataType":"unknown"},{"name":"[rev12]","dataType":"unknown"},{"name":"[ni12]","dataType":"unknown"}],"rows":[["2026005",66623495.85000001,9286695.90000001],["2026012",67010173.54999999,8053982.879999984],["Prior Period",66845079.79000001,7111118.390000002]]}}

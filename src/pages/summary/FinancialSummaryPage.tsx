@@ -59,7 +59,7 @@ function Content() {
   /** The PY comparison window: the same periods a fiscal year earlier. */
   const priorWindow = `FY ${Number(h?.fy ?? 0) - 1} Period ${period} ${TIME_SHORT[time]}`;
 
-  // ---- Matrix: Company Group rows and the total first; a row's children when it is expanded.
+  // ---- Matrix: Segment rows and the total first; a row's children when it is expanded.
   const sig = JSON.stringify([filters, time, compare]);
   const [nodes, setNodes] = useState<Record<string, Row[]>>({});
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -111,7 +111,7 @@ function Content() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rowsOf reads these
   }, [top.rows, nodes, expanded]);
   useVisualTable({
-    columns: ['Company Group (000’s)', ...SUMMARY_METRICS.flatMap((m) => [`${m.label} Actual`, `${m.label} ${compare}`, `${m.label} Δ`])],
+    columns: ['Segment › Group › Company (000’s)', ...SUMMARY_METRICS.flatMap((m) => [`${m.label} Actual`, `${m.label} ${compare}`, `${m.label} Δ`])],
     rows: [...visible.map((v) => ['  '.repeat(v.path.length - 1) + v.path[v.path.length - 1], ...values(v.row).map((n) => (n === null ? null : Math.round(n / 1000)))]), ['Total', ...values(total.rows?.[0]).map((n) => (n === null ? null : Math.round(n / 1000)))]],
     kind: 'number',
   });
@@ -192,7 +192,7 @@ function Content() {
                     })}
                   </tr>
                   <tr className="bg-[#53565A] text-white">
-                    <th className="text-left px-2 py-1 font-semibold">Company Group (000’s)</th>
+                    <th className="text-left px-2 py-1 font-semibold">Segment › Group › Company (000’s)</th>
                     {SUMMARY_METRICS.flatMap((m) =>
                       ['Actual', compare, 'Δ'].map((c, j) => (
                         <th key={`${m.label}${c}`} className={`px-2 py-1 font-semibold text-right ${j === 0 ? 'border-l border-white/30' : ''}`}>

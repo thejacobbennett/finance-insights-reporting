@@ -62,6 +62,8 @@ try {
     current = route;
     await page.goto(base + route);
     await settle();
+    const expand = page.getByRole('button', { name: 'Expand filters', exact: true });
+    if (await expand.isVisible()) await expand.click();
     const companies = page.getByRole('region', { name: 'Search companies' });
     if (await companies.count()) {
       const choice = companies.getByRole('checkbox', { name: segment, exact: true });

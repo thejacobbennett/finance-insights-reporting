@@ -15,7 +15,7 @@ across four segments, four currencies, and a July–June fiscal year. Every numb
 > company group, company or profit center selected, and the intercompany toggle. Other filter combinations show a
 > note instead of data.
 
-![Scorecard](docs/screenshots/scorecard.png)
+![Financial Scorecard filtered to Industrial Materials](docs/screenshots/scorecard.png)
 
 ## What it covers
 
@@ -63,6 +63,8 @@ The source lives in a private repository and is exported here by a script that r
 code without credentials or internal names, builds it and scans it, so this copy follows the live app.
 
 ## Screenshots
+
+Captured from the live demo with **Industrial Materials** selected at 80% effective screen zoom.
 
 | | |
 |---|---|

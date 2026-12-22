@@ -75,6 +75,12 @@ try {
       }
       await settle();
     }
+    // Report calculations run in-browser; fixture network idleness is not sufficient.
+    await page.locator('main').getByText('Loading…', { exact: true }).waitFor({ state: 'hidden', timeout: 90000 });
+    await page.getByRole('status', { name: 'Loading values' }).first().waitFor({ state: 'hidden', timeout: 90000 });
+    if (companies && await companies.count()) {
+      await page.waitForFunction(() => /\$\s*[\d,.]+/.test(document.querySelector('main')?.innerText || ''), null, { timeout: 90000 });
+    }
     await page.mouse.move(0, 0);
     await page.waitForTimeout(1200); // charts animate in
     const file = `${fileOf(route)}.png`;

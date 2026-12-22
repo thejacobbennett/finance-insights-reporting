@@ -75,6 +75,13 @@ try {
       }
       await settle();
     }
+    if (route === '/cfo/balance-sheet') {
+      const mtd = page.getByRole('button', { name: 'Current Month', exact: true });
+      await mtd.waitFor({ state: 'visible', timeout: 30000 });
+      await mtd.click();
+      if (await mtd.getAttribute('aria-pressed') !== 'true') throw new Error('MTD selection did not apply');
+      await settle();
+    }
     // Report calculations run in-browser; fixture network idleness is not sufficient.
     await page.locator('main').getByText('Loading…', { exact: true }).waitFor({ state: 'hidden', timeout: 90000 });
     await page.getByRole('status', { name: 'Loading values' }).first().waitFor({ state: 'hidden', timeout: 90000 });

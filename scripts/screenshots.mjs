@@ -88,6 +88,12 @@ try {
     if (companies && await companies.count()) {
       await page.waitForFunction(() => /\$\s*[\d,.]+/.test(document.querySelector('main')?.innerText || ''), null, { timeout: 90000 });
     }
+    // These wide report layouts benefit from the extra space; scope remains visible above the visuals.
+    if (['/cfo/balance-sheet', '/cfo/cash-flow', '/cfo/summary'].includes(route)) {
+      const collapse = page.getByRole('button', { name: 'Collapse filters', exact: true });
+      if (await collapse.isVisible()) await collapse.click();
+      await page.getByRole('button', { name: 'Expand filters', exact: true }).waitFor({ state: 'visible', timeout: 10000 });
+    }
     await page.mouse.move(0, 0);
     await page.waitForTimeout(1200); // charts animate in
     const file = `${fileOf(route)}.png`;

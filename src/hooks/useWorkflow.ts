@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { isTransient } from '@/services/planning/transient';
-import { DRIVERS_SKIP_DATA, INPUT_METHODS_DATA, type DriversSkip, type InputMethods } from '@/services/planning/workflow';
+import { DRIVERS_SKIP_DATA, type DriversSkip } from '@/services/planning/workflow';
 export { isTransient };
 const MAX_RETRIES = 3;
 
@@ -73,7 +73,6 @@ interface Loaded {
   /** Active products in the product map (Volume & Price files are checked against it). */
   products: number;
   driversSkipped: boolean;
-  inputMethods?: InputMethods;
   driverSetAt?: string;
   driverSetId?: string;
 }
@@ -133,7 +132,7 @@ onStoreWrite(() => {
 async function load(store: PlanStore, cycle: PlanCycleRec, masters: PlanRecord[]): Promise<Loaded> {
   const sum = (s?: number[]) => (s ?? []).reduce((a, b) => a + b, 0);
   // Every master's progress in a few bulk requests (was ~5 requests per master).
-  const [bulk, uploads, sets, products, skip, methods] = await Promise.all([
+  const [bulk, uploads, sets, products, skip] = await Promise.all([
     masters.length
       ? store.getProgress(
           masters.map((m) => m.id),
@@ -144,7 +143,6 @@ async function load(store: PlanStore, cycle: PlanCycleRec, masters: PlanRecord[]
     store.listDriverSets(),
     store.listProducts().catch(() => [] as { active: boolean }[]),
     store.getCycleData<DriversSkip>(cycle.id, DRIVERS_SKIP_DATA).catch(() => undefined),
-    store.getCycleData<InputMethods>(cycle.id, INPUT_METHODS_DATA).catch(() => undefined),
   ]);
   const per = masters.map((m) => {
     const r = bulk?.results.get(m.id);
@@ -172,7 +170,6 @@ async function load(store: PlanStore, cycle: PlanCycleRec, masters: PlanRecord[]
     driverSetAt: published[published.length - 1]?.publishedAt,
     driverSetId: published[published.length - 1]?.id,
     driversSkipped: !!skip?.skipped,
-    inputMethods: methods ?? undefined,
   };
 }
 
@@ -291,7 +288,6 @@ export function useWorkflow() {
       priceUploads: loaded.priceUploads,
       products: loaded.products,
       driversSkipped: loaded.driversSkipped,
-      inputMethods: loaded.inputMethods,
       driverSetAt: loaded.driverSetAt,
       driverSetId: loaded.driverSetId,
       waitingOn: [...waiting].map(([person, units]) => ({ person, units })).sort((a, b) => b.units - a.units),

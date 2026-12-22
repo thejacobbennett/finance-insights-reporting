@@ -1,4 +1,4 @@
-import { InputMethodGate } from '@/components/planning/InputMethod';
+import { InputModeToggle } from '@/components/planning/BudgetChrome';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -128,7 +128,7 @@ export function OpexPage() {
 
   return (
     <PlanningShell title="OpEx Files" help={PLANNING_HELP}>
-      <InputMethodGate kind="opex" here="upload" routes={{ screen: '/planning/opex-lines' }} fallback={saved ? (saved.fileName.startsWith('On-screen') ? 'screen' : 'upload') : undefined}>
+      <InputModeToggle current="upload" upload="/planning/opex" screen="/planning/opex-lines" />
       {error && (
         <Notice title="Something went wrong" tone="error">
           {error}
@@ -245,7 +245,6 @@ export function OpexPage() {
           </table>
         </section>
       )}
-      </InputMethodGate>
     </PlanningShell>
   );
 }

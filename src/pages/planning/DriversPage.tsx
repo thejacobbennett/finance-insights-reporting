@@ -2,8 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { DRIVERS_HELP } from '@/components/help/planningDefinitions';
-import { InputMethodGate } from '@/components/planning/InputMethod';
-import { SalesProjections } from '@/pages/planning/SalesProjectionsPage';
 import { Btn, Busy, inputCls, Notice, PlanningShell } from '@/components/planning/ui';
 import { usePlanList } from '@/hooks/PlanningContext';
 import { useDax } from '@/hooks/useDax';
@@ -33,11 +31,12 @@ import {
   type VolumeRow,
 } from '@/services/planning/drivers';
 import { newId } from '@/services/planning/model';
+import { DRIVERS_SKIP_DATA, type DriversSkip } from '@/services/planning/workflow';
 
 type Tab = 'review' | 'uploads' | 'products';
 const TABS: { value: Tab; label: string }[] = [
   { value: 'review', label: 'Review & publish' },
-  { value: 'uploads', label: 'Inputs' },
+  { value: 'uploads', label: 'Uploads' },
   { value: 'products', label: 'Product map' },
 ];
 /**
@@ -113,25 +112,69 @@ export function DriversPage() {
           {error}
         </Notice>
       )}
-      {/* Skip (revenue from the basis; no product map needed), upload the template files, or enter them on screen. */}
-      <InputMethodGate kind="volume-price" fallback={uploads?.some((u) => u.status === 'current') ? 'upload' : undefined}>
-        {(method) =>
-          !products || !uploads || !sets ? (
-            !error && <Busy label="Loading…" />
-          ) : tab === 'products' ? (
-            <ProductsTab products={products} maps={maps} lead={setup.isFullLead} onChange={again} />
-          ) : tab === 'uploads' ? (
-            method === 'screen' ? (
-              <SalesProjections />
-            ) : (
-              <UploadsTab products={products} uploads={uploads} sets={sets} lead={setup.isFullLead} onChange={again} />
-            )
-          ) : (
-            <ReviewTab products={products} uploads={uploads} sets={sets} maps={maps} lead={setup.isFullLead} user={user} onChange={again} />
-          )
-        }
-      </InputMethodGate>
+      {setup.isFullLead && <SkipDrivers />}
+      {!products || !uploads || !sets ? (
+        !error && <Busy label="Loading…" />
+      ) : tab === 'products' ? (
+        <ProductsTab products={products} maps={maps} lead={setup.isFullLead} onChange={again} />
+      ) : tab === 'uploads' ? (
+        <UploadsTab products={products} uploads={uploads} sets={sets} lead={setup.isFullLead} onChange={again} />
+      ) : (
+        <ReviewTab products={products} uploads={uploads} sets={sets} maps={maps} lead={setup.isFullLead} user={user} onChange={again} />
+      )}
     </PlanningShell>
+  );
+}
+
+/**
+ * For planning leads: skip Volume & Price for this cycle — the masters take revenue from the historical GL basis
+ * instead (as they do until a set is published). Saved with the cycle; the step counts as done; it can be undone.
+ */
+function SkipDrivers() {
+  const { store, user } = usePlanList();
+  const wf = useWorkflow();
+  const [busy, setBusy] = useState(false);
+  const cycle = wf.cycle;
+  if (!cycle) return null;
+  const skipped = !!wf.facts?.driversSkipped;
+  const set = async (skip: boolean) => {
+    setBusy(true);
+    try {
+      const v: DriversSkip = { skipped: skip, by: user, at: new Date().toISOString() };
+      await store.saveCycleData(cycle.id, DRIVERS_SKIP_DATA, v);
+      wf.refresh();
+    } finally {
+      setBusy(false);
+    }
+  };
+  return skipped ? (
+    <Notice title="Volume & Price is skipped for this cycle">
+      The masters take revenue from the historical GL basis (actuals) instead of volume × price.{' '}
+      <button type="button" disabled={busy} className="underline font-semibold" onClick={() => void set(false)}>
+        Use volume &amp; price after all
+      </button>
+    </Notice>
+  ) : (
+    <section className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-dashed border-[#F2B705] bg-[#FFF8E6] px-4 py-3 text-[12.5px]">
+      <span aria-hidden className="text-[20px]">
+        ⤼
+      </span>
+      <div className="min-w-[16rem] flex-1">
+        <p className="font-semibold text-ink">Volume &amp; Price is optional</p>
+        <p className="text-gray-700">
+          The steps below are only needed if you plan revenue as volume × price. Not doing that this cycle? Skip them — the masters take revenue
+          from historical GL actuals instead, and you can switch back any time.
+        </p>
+      </div>
+      <button
+        type="button"
+        disabled={busy}
+        className="h-9 rounded-lg bg-ink px-4 font-semibold text-white disabled:opacity-40"
+        onClick={() => confirm('Skip volume & price for this cycle? The masters will take revenue from the historical GL basis. You can undo this.') && void set(true)}
+      >
+        Skip Volume &amp; Price → use historical GL revenue
+      </button>
+    </section>
   );
 }
 
@@ -176,9 +219,8 @@ function ProductsTab({ products, maps, lead, onChange }: { products: ProductDef[
         <div className="max-w-[760px]">
           <h2 className="text-[14px] font-semibold text-ink">Product map</h2>
           <p className="text-muted">
-            The products volume and price files use, and where they land: each product’s revenue GL, and optionally its cost-of-sales GL (only used when the price deck has
-            COST rows and a master’s cost of sales follows the cost deck), unit of measure and gallons per unit (only used to compare volume with last year’s gallons).
-            Only code and revenue GL are required. GLs are SAP account IDs (RACCT); the name beside each comes from the model.
+            The products volume and price files use, and where they land: each product’s revenue GL (and cost-of-sales GL, used by a cost deck), its unit of measure, and gallons
+            per unit (compares the file’s volume with last year’s sales volume). GLs are SAP account IDs (RACCT); the name beside each comes from the model.
           </p>
         </div>
         <span className="inline-flex flex-wrap gap-1.5">
@@ -213,7 +255,7 @@ function ProductsTab({ products, maps, lead, onChange }: { products: ProductDef[
                 onClick={() =>
                   setDraft((d) => [
                     ...d,
-                    { id: newId(), productCode: '', productName: '', revenueGl: '', baseUom: '', active: true, updatedBy: user, updatedAt: new Date().toISOString() },
+                    { id: newId(), productCode: '', productName: '', revenueGl: '', baseUom: 'TON', active: true, updatedBy: user, updatedAt: new Date().toISOString() },
                   ])
                 }
               >
@@ -250,8 +292,8 @@ function ProductsTab({ products, maps, lead, onChange }: { products: ProductDef[
               <th className="px-2 py-1">Product line</th>
               <th className="px-2 py-1">Revenue GL</th>
               <th className="px-2 py-1">Cost of sales GL</th>
-              <th className="px-2 py-1" title="Optional. When set, files must use it; it also picks the history (tons or gallons) shown on screen.">Unit (optional)</th>
-              <th className="px-2 py-1" title="Optional. Only used to compare volume with last year’s gallons in Review.">Gal / unit (optional)</th>
+              <th className="px-2 py-1">Unit</th>
+              <th className="px-2 py-1">Gal / unit</th>
               <th className="px-2 py-1">Active</th>
               {lead && <th className="px-2 py-1" />}
             </tr>
@@ -292,7 +334,6 @@ function ProductsTab({ products, maps, lead, onChange }: { products: ProductDef[
                         className={inputCls}
                         aria-label={`${p.productCode} unit`}
                       >
-                        <option value="">—</option>
                         {UOMS.map((u) => (
                           <option key={u}>{u}</option>
                         ))}

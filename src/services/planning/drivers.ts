@@ -258,7 +258,7 @@ export function parseVolume(text: string, fy: number, products: ProductDef[]): P
     const co = t.get(r, 'company_code');
     const pc = t.get(r, 'profit_center').toUpperCase();
     const code = t.get(r, 'product_code').toUpperCase();
-    const uom = (t.get(r, 'uom') || map.get(t.get(r, 'product_code').toUpperCase())?.baseUom || '').toUpperCase();
+    const uom = t.get(r, 'uom').toUpperCase();
     const seg = t.get(r, 'customer_segment');
     if (!co) errors.push({ line, message: 'company_code is blank.' });
     if (!pc) errors.push({ line, message: 'profit_center is blank (volume is planned by profit center).' });
@@ -266,9 +266,8 @@ export function parseVolume(text: string, fy: number, products: ProductDef[]): P
     if (!code) errors.push({ line, message: 'product_code is blank.' });
     else if (!p) errors.push({ line, message: `Product ${code} isn’t in the product map.` });
     else if (!p.active) errors.push({ line, message: `Product ${code} is inactive in the product map.` });
-    // The unit is optional: blank takes the product map's; given, it must be a known unit and match the map's (when set).
-    if (uom && !UOMS.includes(uom as Uom)) errors.push({ line, message: `uom “${uom}” isn’t one of ${UOMS.join(', ')}.` });
-    else if (uom && p?.baseUom && uom !== p.baseUom.toUpperCase()) errors.push({ line, message: `${code} is planned in ${p.baseUom}; this row is in ${uom}.` });
+    if (!UOMS.includes(uom as Uom)) errors.push({ line, message: `uom “${uom}” isn’t one of ${UOMS.join(', ')}.` });
+    else if (p && uom !== p.baseUom.toUpperCase()) errors.push({ line, message: `${code} is planned in ${p.baseUom}; this row is in ${uom}.` });
     const values = periodValues(r, t.get, line, errors, 'quantity');
     const key = [co, pc, code, uom, seg.toUpperCase()].join('|');
     if (seen.has(key)) errors.push({ line, message: `Same company, profit center, product and unit as line ${seen.get(key)}.` });
@@ -302,15 +301,15 @@ export function parsePrice(text: string, fy: number, products: ProductDef[]): Pa
     const co = t.get(r, 'company_code');
     const pc = t.get(r, 'profit_center').toUpperCase();
     const code = t.get(r, 'product_code').toUpperCase();
-    const uom = (t.get(r, 'uom') || map.get(t.get(r, 'product_code').toUpperCase())?.baseUom || '').toUpperCase();
+    const uom = t.get(r, 'uom').toUpperCase();
     const type = (t.get(r, 'price_type') || 'SELL').toUpperCase();
     const currency = (t.get(r, 'currency') || 'USD').toUpperCase();
     if (!co) errors.push({ line, message: 'company_code is blank.' });
     const p = map.get(code);
     if (!code) errors.push({ line, message: 'product_code is blank.' });
     else if (!p) errors.push({ line, message: `Product ${code} isn’t in the product map.` });
-    if (uom && !UOMS.includes(uom as Uom)) errors.push({ line, message: `uom “${uom}” isn’t one of ${UOMS.join(', ')}.` });
-    else if (uom && p?.baseUom && uom !== p.baseUom.toUpperCase()) errors.push({ line, message: `${code} is priced per ${p.baseUom}; this row is per ${uom}.` });
+    if (!UOMS.includes(uom as Uom)) errors.push({ line, message: `uom “${uom}” isn’t one of ${UOMS.join(', ')}.` });
+    else if (p && uom !== p.baseUom.toUpperCase()) errors.push({ line, message: `${code} is priced per ${p.baseUom}; this row is per ${uom}.` });
     if (type !== 'SELL' && type !== 'COST') errors.push({ line, message: `price_type “${type}” must be SELL or COST.` });
     if (type === 'COST' && p && !p.cogsGl) warnings.push({ line, message: `${code} has no cost-of-sales GL in the product map, so this COST price can’t be used.` });
     if (currency !== 'USD') errors.push({ line, message: `currency ${currency}: only USD is supported.` });
@@ -341,7 +340,7 @@ export function parseProducts(text: string, user: string, existing: ProductDef[]
     if (seen.has(code)) errors.push({ line, message: `${code} appears twice.` });
     seen.add(code);
     if (!t.get(r, 'revenue_gl')) errors.push({ line, message: 'revenue_gl is blank.' });
-    if (uom && !UOMS.includes(uom as Uom)) errors.push({ line, message: `base_uom “${uom}” isn’t one of ${UOMS.join(', ')} (or leave it blank).` });
+    if (!UOMS.includes(uom as Uom)) errors.push({ line, message: `base_uom “${uom}” isn’t one of ${UOMS.join(', ')}.` });
     if (gal !== null && (Number.isNaN(gal) || gal <= 0)) errors.push({ line, message: 'gal_per_uom must be a positive number.' });
     const active = !/^(no|n|false|0|inactive)$/i.test(t.get(r, 'active'));
     rows.push({

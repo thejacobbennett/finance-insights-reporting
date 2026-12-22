@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 
 import { PLANNING_HELP } from '@/components/help/planningDefinitions';
 import { FilterBar, FilterField, filterSelectCls, InputModeToggle } from '@/components/planning/BudgetChrome';
-import { InputMethodGate, useInputMethod } from '@/components/planning/InputMethod';
 import { Busy, Notice, PlanningShell } from '@/components/planning/ui';
 import { usePlanList } from '@/hooks/PlanningContext';
 import { useDax } from '@/hooks/useDax';
@@ -113,7 +112,6 @@ export function BudgetLinesPage({ mode = 'lines' }: { mode?: BudgetLinesMode }) 
   const [pc, setPc] = useState('');
   const [applied, setApplied] = useState({ company: '', pc: '', plant: ALL });
   // Annual (as the plant OpEx forms: one FY figure per GL, spread by the trailing 12 months) or month by month.
-  const { method } = useInputMethod('opex', 'screen');
   const [view, setView] = useState<'annual' | 'monthly'>(mode === 'submissions' ? 'annual' : 'monthly');
   const [edits, setEdits] = useState<Map<string, OpexEdit>>(new Map());
   const [msg, setMsg] = useState<{ ok: boolean; text: string }>();
@@ -340,15 +338,8 @@ export function BudgetLinesPage({ mode = 'lines' }: { mode?: BudgetLinesMode }) 
 
   return (
     <PlanningShell title={title} help={PLANNING_HELP}>
-      {/* How OpEx comes in this cycle (lines); profit center owners' submissions page just shows the screen. */}
-      {mode === 'submissions' ? (
-        <InputModeToggle current="screen" upload="/planning/opex" screen="/planning/opex-submissions" />
-      ) : (
-        <InputMethodGate kind="opex" here="screen" routes={{ upload: '/planning/opex' }} fallback="screen">
-          {null}
-        </InputMethodGate>
-      )}
-      {(mode === 'submissions' || method === 'screen') && (<>
+      {/* Upload a file, or enter on screen (this page). */}
+      <InputModeToggle current="screen" upload="/planning/opex" screen={mode === 'submissions' ? '/planning/opex-submissions' : '/planning/opex-lines'} />
       {savedTemplate === null && (
         <p className="flex flex-wrap items-center gap-2 text-[12px] text-gray-600">
           History from the ECC Financials Model for
@@ -663,7 +654,6 @@ export function BudgetLinesPage({ mode = 'lines' }: { mode?: BudgetLinesMode }) 
           </section>
         </>
       )}
-      </>)}
     </PlanningShell>
   );
 }

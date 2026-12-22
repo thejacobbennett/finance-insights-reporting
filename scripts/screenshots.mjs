@@ -85,10 +85,10 @@ try {
       await settle();
     }
     // Report calculations run in-browser; fixture network idleness is not sufficient.
-    await page.locator('main').getByText('Loading…', { exact: true }).waitFor({ state: 'hidden', timeout: 90000 });
-    await page.getByRole('status', { name: 'Loading values' }).first().waitFor({ state: 'hidden', timeout: 90000 });
+    // Pages can show several loaders at once: wait until none is left.
+    await page.waitForFunction(() => !document.querySelector('main [role="status"][aria-label="Loading values"]') && !/(^|\n)Loading…(\n|$)/.test(document.querySelector('main')?.innerText || ''), null, { timeout: 180000, polling: 500 }).catch(() => console.warn(`  ${route}: loaders still showing after 3 minutes`));
     if (companies && await companies.count()) {
-      await page.waitForFunction(() => /\$\s*[\d,.]+/.test(document.querySelector('main')?.innerText || ''), null, { timeout: 90000 });
+      await page.waitForFunction(() => /\$\s*[\d,.]+|[\d,.]+\s*[KM]?\s*(gal|bbl|tons?)\b|\d+(\.\d+)?%/.test(document.querySelector('main')?.innerText || ''), null, { timeout: 180000 }).catch(() => console.warn(`  ${route}: no figures found after 3 minutes`));
     }
     // These wide report layouts benefit from the extra space; scope remains visible above the visuals.
     if (['/cfo/balance-sheet', '/cfo/cash-flow', '/cfo/summary'].includes(route)) {

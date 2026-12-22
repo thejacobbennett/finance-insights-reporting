@@ -33,12 +33,6 @@ export const priceTtmQuery = (pcs: string[], lastClosed: number, unit: 'TON' | '
   }]), "s", SUM(FACT_SALES_ORDER_SUMMARY[Total Sales No Freight Amt]))`;
 };
 
-/** Volume and sales (no freight) by profit center and fiscal year: average selling price = s ÷ q. */
-export const priceYearsQuery = (pcs: string[], years: number[], unit: 'TON' | 'GAL') =>
-  `EVALUATE SUMMARIZECOLUMNS(${PC}[RPRCTR], ${FP}[FiscalYear], TREATAS({${pcs.map(lit).join(', ')}}, ${PC}[RPRCTR]), TREATAS({${years.join(', ')}}, ${FP}[FiscalYear]), "q", SUM(FACT_SALES_ORDER_SUMMARY[${
-    unit === 'TON' ? 'Total QTY Short Ton' : 'Total QTY Gallons'
-  }]), "s", SUM(FACT_SALES_ORDER_SUMMARY[Total Sales No Freight Amt]))`;
-
 /** Each plant's trailing-12-month average selling price per ton / gallon (plants with no volume left out). */
 export function priceByPc(rows: Record<string, unknown>[] | undefined): Map<string, number> {
   const m = new Map<string, number>();

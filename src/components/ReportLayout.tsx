@@ -38,6 +38,7 @@ export function ReportLayout({
   resettable = true,
   eyebrow,
   actions,
+  context,
 }: {
   title: string;
   help: PageHelp;
@@ -53,6 +54,8 @@ export function ReportLayout({
   eyebrow?: string;
   /** Page-wide buttons before the help tools (e.g. the cycle badge and Generate SAP upload). */
   actions?: ReactNode;
+  /** A line under the subtitle with the page's own context (e.g. Financial Summary's period, window and dates). */
+  context?: ReactNode;
 }) {
   const { filters, reset } = useReport();
   // Nothing is queried or shown until the scope is chosen, so no page half-populates across every company.
@@ -122,6 +125,7 @@ export function ReportLayout({
                   </>
                 )}
               </p>
+              {context && <p className="mt-0.5 text-[13.5px] font-semibold text-ink truncate">{context}</p>}
             </div>
             {/* The narrow rail has no room for the section's pages: they sit here as pills. */}
             {navCollapsed && section && section.key !== 'planning' && (
@@ -159,6 +163,7 @@ export function ReportLayout({
             <p className="text-[11px] text-muted h-4 truncate" title={refresh ? `Refreshed ${refresh} to display data through yesterday` : undefined}>
               {refresh && <>Refreshed {refresh} to display data through yesterday</>}
             </p>
+            {context && <p className="text-[11.5px] font-semibold text-ink truncate">{context}</p>}
           </div>
           <div className="flex-1" />
           <div className="shrink-0 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 max-w-[60%]">

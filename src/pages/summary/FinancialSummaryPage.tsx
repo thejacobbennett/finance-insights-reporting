@@ -146,14 +146,19 @@ function Content() {
   const chips = [s?.company, s?.pc].filter((t) => t !== null && t !== undefined && t !== '').map(String);
 
   return (
-    <ReportLayout title={title} help={FINANCIAL_SUMMARY_HELP}>
+    <ReportLayout
+      title={title}
+      help={FINANCIAL_SUMMARY_HELP}
+      context={
+        h
+          ? `FY ${String(h.fy)} Period ${period} ${TIME_SHORT[time]} · Calendar Dates: ${calendarRange(String(h.month ?? ''), period, time)}${filters.closedOnly ? ' (Closed Activity Only)' : ''}`
+          : undefined
+      }
+    >
       <SlicerPanel views={{ options: ['Plan', 'PY'], value: compare, onChange: (v) => setCompare(v as Compare) }} />
       <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden flex flex-col gap-3 pr-1">
         <SummaryHeading
-          title={title}
           loading={head.loading}
-          subtitle={h ? `FY ${String(h.fy)} Period ${period} ${TIME_SHORT[time]}` : ''}
-          dates={h ? `Calendar Dates: ${calendarRange(String(h.month ?? ''), period, time)}${filters.closedOnly ? ' (Closed Activity Only)' : ''}` : ''}
           compared={h && compare === 'PY' ? `${priorWindow} · Calendar Dates: ${calendarRange(String(h.month ?? ''), period, time, 1)}` : undefined}
         >
           <SegmentedButtons<Compare> label="Report View" options={['Plan', 'PY']} value={compare} onChange={setCompare} />

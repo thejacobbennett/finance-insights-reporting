@@ -15,9 +15,10 @@ export function SummaryHeading({
   loading,
   children,
 }: {
-  title: string;
-  subtitle: string;
-  dates: string;
+  /** Omitted when the page's top bar already carries the title and period (Financial Summary). */
+  title?: string;
+  subtitle?: string;
+  dates?: string;
   /** The comparison window, when the page compares with another one (e.g. prior year). */
   compared?: string;
   loading?: boolean;
@@ -25,11 +26,11 @@ export function SummaryHeading({
 }) {
   return (
     <header className="bg-white rounded-lg border border-line px-4 py-3 flex flex-wrap items-start gap-x-6 gap-y-2">
-      <div className="min-w-0 flex-1 space-y-0.5">
-        <h2 className="text-[22px] font-semibold text-ink leading-tight flex items-center gap-2">
+      {(title || subtitle || dates || compared) && <div className="min-w-0 flex-1 space-y-0.5">
+        {title && <h2 className="text-[22px] font-semibold text-ink leading-tight flex items-center gap-2">
           {title}
           {loading && <LoadingIndicator label="" />}
-        </h2>
+        </h2>}
         {subtitle && <p className="text-[15px] font-semibold text-ink">{subtitle}</p>}
         {dates && <p className="text-[12.5px] text-gray-600">{dates}</p>}
         {compared && (
@@ -37,7 +38,7 @@ export function SummaryHeading({
             <b className="text-ink">Compared with</b> {compared}
           </p>
         )}
-      </div>
+      </div>}
       {children}
       <LegendToggles />
     </header>

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { PLANNING_HELP } from '@/components/help/planningDefinitions';
 import { ApplyToMasters } from '@/components/planning/ApplyLoad';
 import { AssetSchedule } from '@/components/planning/AssetSchedule';
-import { InputMethodGate, useInputMethod } from '@/components/planning/InputMethod';
+import { InputModeToggle } from '@/components/planning/BudgetChrome';
 import { Btn, Busy, inputCls, Notice, PlanningShell } from '@/components/planning/ui';
 import { usePlanList } from '@/hooks/PlanningContext';
 import { useDax } from '@/hooks/useDax';
@@ -225,9 +225,8 @@ export function DepreciationPage() {
   const byYear = useMemo(() => new Map((yearsQ.rows ?? []).map((r) => [`${r.RPRCTR}|${r.FiscalYear}`, -(Number(r.c) || 0)])), [yearsQ.rows]);
 
   // Upload (the SAP export, asset by asset) or Enter on screen (by profit center, starting from the model's history).
-  // The cycle's pick from the dropdown (skip: nothing below it). Not picked yet: what's loaded says which.
-  const { method } = useInputMethod('depreciation', saved === undefined ? undefined : saved?.assets?.length ? 'upload' : saved ? 'screen' : undefined);
-  const shownMode = method === 'upload' || method === 'screen' ? method : undefined;
+  const [mode, setMode] = useState<'upload' | 'screen'>();
+  const shownMode = mode ?? (saved?.assets?.length ? 'upload' : 'screen');
   // On screen with nothing loaded yet: start from the last 12 months' actuals straight away.
   useEffect(() => {
     if (shownMode === 'screen' && saved === null && !draft && !reading && wf.lastClosed) void fromActuals();
@@ -305,9 +304,7 @@ export function DepreciationPage() {
           {error}
         </Notice>
       )}
-      <InputMethodGate kind="depreciation" fallback={saved === undefined ? undefined : saved?.assets?.length ? 'upload' : saved ? 'screen' : undefined}>
-        {null}
-      </InputMethodGate>
+      <InputModeToggle current={shownMode} onPick={setMode} />
       {shownMode === 'upload' && (
       <section id="dep-load" className="scroll-mt-4 bg-white rounded-lg border border-line px-4 py-3 text-[12px] space-y-2">
         <p className="text-gray-600">
@@ -419,7 +416,7 @@ export function DepreciationPage() {
         </section>
       )}
 
-      {shownMode && saved && !preview && (
+      {saved && !preview && (
         <ApplyToMasters kind="depreciation" load={saved} cycle={cycle}>
           Sets each master’s depreciation row to the load for its profit centers, in open months, and recalculates. Units with nothing loaded keep their
           basis D&amp;A. Approved masters are read-only.
@@ -429,7 +426,7 @@ export function DepreciationPage() {
       {shownMode === 'upload' && (preview ? parsed?.assets : saved?.assets)?.length ? (
         <AssetSchedule assets={(preview ? parsed!.assets : saved!.assets)!} title={preview ? 'Preview — depreciation schedule' : 'Depreciation schedule'} fiscalYear={cycle.fiscalYear} />
       ) : null}
-      {shownMode && shown && shown.length > 0 && (
+      {shown && shown.length > 0 && (
         <section id="dep-by-pc" className="scroll-mt-4 bg-white rounded-lg border border-line px-4 py-3 text-[12px] overflow-x-auto">
           <div className="mb-2 flex flex-wrap items-center gap-3">
             <p className="font-semibold text-ink">By profit center — GL 5209201, expense shown negative</p>

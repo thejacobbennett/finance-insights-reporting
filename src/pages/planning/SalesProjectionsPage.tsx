@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { PLANNING_HELP } from '@/components/help/planningDefinitions';
@@ -7,8 +7,7 @@ import { Busy, Notice, PlanningShell } from '@/components/planning/ui';
 import { usePlanList } from '@/hooks/PlanningContext';
 import { useDax } from '@/hooks/useDax';
 import { RevenueSummary } from '@/components/planning/RevenueSummary';
-import { priceByPc, priceTtmQuery, priceYearsQuery } from '@/components/planning/VolumeSummary';
-import { InputMethodGate } from '@/components/planning/InputMethod';
+import { priceByPc, priceTtmQuery } from '@/components/planning/VolumeSummary';
 import { useWorkflow } from '@/hooks/useWorkflow';
 import { profitCenterMapQuery } from '@/services/planning/detail';
 import type { DriverUploadRec, PriceRow, ProductDef, VolumeRow } from '@/services/planning/drivers';
@@ -39,22 +38,6 @@ interface Base {
  */
 export function SalesProjectionsPage({ focus = 'both' }: { focus?: 'both' | 'volume' | 'price' } = {}) {
   const pageTitle = focus === 'volume' ? 'Volume Projection' : focus === 'price' ? 'Price Projection' : 'Sales Projections';
-  return (
-    <PlanningShell title={pageTitle} help={PLANNING_HELP}>
-      <InputMethodGate kind="volume-price" here="screen" routes={{ upload: '/planning/drivers?tab=uploads' }} fallback="screen">
-        {() => <SalesProjections focus={focus} />}
-      </InputMethodGate>
-    </PlanningShell>
-  );
-}
-
-/**
- * The on-screen entry itself (no page frame): Volume & Price › Inputs shows it when the cycle enters values on screen.
- * Opens on the year's current volume file and price deck, so values uploaded earlier are here to edit. One row per
- * plant × product; scroll right for volume, then price, then the plant's historical average price (FY−3…FY−1 and the
- * trailing 12 months, for reference), then revenue (volume × price).
- */
-export function SalesProjections({ focus = 'both' }: { focus?: 'both' | 'volume' | 'price' } = {}) {
   // Sales projections opens on All: every product's revenue $ by month (one measure, so no units); the product tabs
   // are where volume and price are entered.
   const [tab, setTab] = useState<string>(focus === 'both' ? 'all' : '');
@@ -62,7 +45,7 @@ export function SalesProjections({ focus = 'both' }: { focus?: 'both' | 'volume'
   const showVol = !all && focus !== 'price';
   const showPrice = !all && focus !== 'volume';
   const showRev = all || focus === 'both';
-  const showHist = showPrice;
+  const perMonth = Number(showVol) + Number(showPrice) + Number(showRev);
   const { store, user } = usePlanList();
   const wf = useWorkflow();
   const fy = wf.cycle?.fiscalYear;
@@ -121,44 +104,6 @@ export function SalesProjections({ focus = 'both' }: { focus?: 'both' | 'volume'
   // Starting prices: each plant's average selling price (sales without freight ÷ volume) over the trailing 12 months.
   const priceQ = useDax(!all && unitKey && tabPcs.length && wf.lastClosed ? priceTtmQuery(tabPcs.map(([c]) => c), wf.lastClosed, unitKey) : null);
   const startPrices = useMemo(() => priceByPc(priceQ.rows), [priceQ.rows]);
-  // For reference between price and revenue: each plant's average selling price (sales without freight ÷ volume) in
-  // the three prior fiscal years and the trailing 12 months, per ton and per gallon (each row reads its own unit).
-  const histYears = useMemo(() => (fy ? [fy - 3, fy - 2, fy - 1] : []), [fy]);
-  const histOn = !all && focus !== 'volume' && tabPcs.length > 0 && !!fy;
-  const pcList = tabPcs.map(([c]) => c);
-  const hTonY = useDax(histOn ? priceYearsQuery(pcList, histYears, 'TON') : null);
-  const hGalY = useDax(histOn ? priceYearsQuery(pcList, histYears, 'GAL') : null);
-  const hTonT = useDax(histOn && wf.lastClosed ? priceTtmQuery(pcList, wf.lastClosed, 'TON') : null);
-  const hGalT = useDax(histOn && wf.lastClosed ? priceTtmQuery(pcList, wf.lastClosed, 'GAL') : null);
-  const history = useMemo(() => {
-    const m = new Map<string, (number | undefined)[]>();
-    const avg = (r: Record<string, unknown>) => {
-      const q = Number(r.q) || 0;
-      const v = Number(r.s) || 0;
-      return q > 0 && v > 0 ? v / q : undefined;
-    };
-    for (const [unit, ys, t] of [['TON', hTonY.rows, hTonT.rows], ['GAL', hGalY.rows, hGalT.rows]] as const) {
-      for (const r of ys ?? []) {
-        const k = `${unit}|${r.RPRCTR}`;
-        const row = m.get(k) ?? [undefined, undefined, undefined, undefined];
-        const i = histYears.indexOf(Number(r.FiscalYear));
-        if (i >= 0) row[i] = avg(r);
-        m.set(k, row);
-      }
-      for (const r of t ?? []) {
-        const k = `${unit}|${r.RPRCTR}`;
-        const row = m.get(k) ?? [undefined, undefined, undefined, undefined];
-        row[3] = avg(r);
-        m.set(k, row);
-      }
-    }
-    return m;
-  }, [hTonY.rows, hGalY.rows, hTonT.rows, hGalT.rows, histYears]);
-  /** A row's history: by its own unit, else the product map's, else the tab's. */
-  const historyOf = (r: SalesRow) => {
-    const u = (r.uom || productBy.get(r.productCode)?.baseUom || unitKey || '').toUpperCase();
-    return u === 'TON' || u === 'GAL' ? history.get(`${u}|${r.profitCenter}`) : undefined;
-  };
   /** Sets every empty month's price on the rows shown to that plant's starting price (typed prices stay). */
   const fillPrices = () => {
     setGrid((list) =>
@@ -236,7 +181,12 @@ export function SalesProjections({ focus = 'both' }: { focus?: 'both' | 'volume'
     }
   };
 
-  if (!fy) return <Notice title="No open planning cycle">Sales projections are entered for a planning cycle. Open one in Planning Cycles first.</Notice>;
+  if (!fy)
+    return (
+      <PlanningShell title={pageTitle} help={PLANNING_HELP}>
+        <Notice title="No open planning cycle">Sales projections are entered for a planning cycle. Open one in Planning Cycles first.</Notice>
+      </PlanningShell>
+    );
 
   const tabInfo = all ? { label: 'All products', uom: '$' } : { label: tab, uom: uoms.length === 1 ? uoms[0].toLowerCase() : 'mixed units' };
   const unit = tabInfo.uom;
@@ -245,7 +195,7 @@ export function SalesProjections({ focus = 'both' }: { focus?: 'both' | 'volume'
   const tabs: { key: string; label: string }[] = [...(focus === 'both' ? [{ key: 'all', label: 'All' }] : []), ...lines.map((l) => ({ key: l, label: l }))];
 
   return (
-    <>
+    <PlanningShell title={pageTitle} help={PLANNING_HELP}>
       <nav aria-label="Product" className="flex gap-6 border-b border-line text-[13px]">
         {tabs.map((t) => (
           <button
@@ -338,119 +288,89 @@ export function SalesProjections({ focus = 'both' }: { focus?: 'both' | 'volume'
             <table className="tabular-nums whitespace-nowrap">
               <thead>
                 <tr className="text-gray-600">
-                  <th rowSpan={2} className="px-3 py-2 text-left sticky left-0 z-10 bg-white border-b border-line">
+                  <th rowSpan={2} className="px-3 py-2 text-left sticky left-0 bg-white border-b border-line">
                     Plant
                   </th>
                   <th rowSpan={2} className="px-3 py-2 text-left border-b border-line">
                     Material
                   </th>
-                  {showVol && (
-                    <th colSpan={13} className="px-2 py-1.5 text-center bg-[#FFF4D6] border-l-2 border-line">
-                      Volume ({unit})
+                  {MONTHS.map((m) => (
+                    <th key={m} colSpan={perMonth} className="px-2 py-1.5 text-center bg-[#FFF4D6] border-l border-line">
+                      {m}
                     </th>
-                  )}
-                  {showPrice && (
-                    <th colSpan={13} className="px-2 py-1.5 text-center bg-[#FFF4D6] border-l-2 border-line">
-                      Price per {unit}
-                    </th>
-                  )}
-                  {showHist && (
-                    <th colSpan={4} className="px-2 py-1.5 text-center bg-soft border-l-2 border-line" title="The plant’s average selling price (sales without freight ÷ volume) from the model, all products; for reference">
-                      Historical avg price (plant)
-                    </th>
-                  )}
-                  {showRev && (
-                    <th colSpan={13} className="px-2 py-1.5 text-center bg-[#EAF6EE] text-[#1F7A4D] border-l-2 border-line">
-                      Revenue $ (volume × price)
-                    </th>
-                  )}
+                  ))}
+                  <th rowSpan={2} className="px-3 py-2 text-right border-b border-line border-l">
+                    {focus === 'volume' ? 'FY volume' : focus === 'price' ? 'FY avg price' : 'FY Rev $'}
+                  </th>
                 </tr>
                 <tr className="text-gray-600 border-b border-line">
-                  {showVol && [...MONTHS, 'FY'].map((m, i) => <th key={`v${m}`} className={`px-1 py-1 text-right bg-[#FFF4D6] ${i === 0 ? 'border-l-2 border-line' : ''} ${m === 'FY' ? 'font-bold' : ''}`}>{m}</th>)}
-                  {showPrice && [...MONTHS, 'FY avg'].map((m, i) => <th key={`p${m}`} className={`px-1 py-1 text-right bg-[#FFF4D6] ${i === 0 ? 'border-l-2 border-line' : ''} ${m === 'FY avg' ? 'font-bold' : ''}`}>{m}</th>)}
-                  {showHist && [...histYears.map((y) => `FY${y}`), 'TTM'].map((m, i) => <th key={`h${m}`} className={`px-2 py-1 text-right bg-soft ${i === 0 ? 'border-l-2 border-line' : ''}`}>{m}</th>)}
-                  {showRev && [...MONTHS, 'FY'].map((m, i) => <th key={`r${m}`} className={`px-1 py-1 text-right bg-[#EAF6EE] text-[#1F7A4D] ${i === 0 ? 'border-l-2 border-line' : ''} ${m === 'FY' ? 'font-bold' : ''}`}>{m}</th>)}
+                  {MONTHS.map((m) => (
+                    <Fragment key={m}>
+                      {showVol && <th className="px-1 py-1 text-right bg-[#FFF4D6] border-l border-line">Vol</th>}
+                      {showPrice && <th className={`px-1 py-1 text-right bg-[#FFF4D6] ${showVol ? '' : 'border-l border-line'}`}>Price/{unit}</th>}
+                      {showRev && <th className="px-1 py-1 text-right bg-[#EAF6EE] text-[#1F7A4D]">Rev $</th>}
+                    </Fragment>
+                  ))}
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => {
                   const k = salesKey(r);
                   const rev = r.volume.map((v, i) => v * (r.price[i] ?? 0));
-                  const ps = r.price.filter((v): v is number => v !== null && v !== undefined);
-                  const volFy = r.volume.reduce((a, b) => a + b, 0);
-                  const revFy = rev.reduce((a, b) => a + b, 0);
-                  // FY average price weighted by volume when there is volume; else the plain average of the months priced.
-                  const avgPrice = volFy ? revFy / volFy : ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : undefined;
-                  const hist = historyOf(r);
                   return (
                     <tr key={k} className="border-b border-line/60">
-                      <td className="px-3 py-1 sticky left-0 z-10 bg-white">
+                      <td className="px-3 py-1 sticky left-0 bg-white">
                         <span className="font-mono">{r.profitCenter}</span> <span className="text-gray-500">{pcNames.get(r.profitCenter) ?? ''}</span>
                       </td>
                       <td className="px-3 py-1">
                         {r.productCode} <span className="text-gray-500">{productBy.get(r.productCode)?.productName ?? ''}</span>
                       </td>
-                      {showVol && (
-                        <>
-                          {MONTHS.map((m, i) => (
-                            <td key={`v${m}`} className={`px-0.5 py-1 ${i === 0 ? 'border-l-2 border-line' : ''}`}>
-                              <input
-                                aria-label={`${r.profitCenter} ${r.productCode} ${m} volume`}
-                                disabled={closed}
-                                className={inCls}
-                                value={r.volume[i] || ''}
-                                onChange={(e) => {
-                                  const n = Number(e.target.value.replace(/[,\s]/g, '') || 0);
-                                  if (Number.isFinite(n) && n >= 0) edit(k, (x) => ({ ...x, volume: x.volume.map((v, j) => (j === i ? n : v)) }));
-                                }}
-                              />
-                            </td>
-                          ))}
-                          <td className="px-2 py-1 text-right font-bold">{fmt(volFy)}</td>
-                        </>
-                      )}
-                      {showPrice && (
-                        <>
-                          {MONTHS.map((m, i) => (
-                            <td key={`p${m}`} className={`px-0.5 py-1 ${i === 0 ? 'border-l-2 border-line' : ''}`}>
-                              <input
-                                aria-label={`${r.profitCenter} ${r.productCode} ${m} price`}
-                                disabled={closed}
-                                className={inCls}
-                                value={r.price[i] ?? ''}
-                                onChange={(e) => {
-                                  const t = e.target.value.replace(/[,\s$]/g, '');
-                                  const n = t === '' ? null : Number(t);
-                                  if (n === null || (Number.isFinite(n) && n >= 0)) edit(k, (x) => ({ ...x, price: x.price.map((v, j) => (j === i ? n : v)) }));
-                                }}
-                              />
-                            </td>
-                          ))}
-                          <td className="px-2 py-1 text-right font-bold">{avgPrice === undefined ? '' : avgPrice.toFixed(2)}</td>
-                        </>
-                      )}
-                      {showHist &&
-                        [0, 1, 2, 3].map((i) => (
-                          <td key={`h${i}`} className={`px-2 py-1 text-right bg-soft/60 text-gray-700 ${i === 0 ? 'border-l-2 border-line' : ''}`}>
-                            {hist?.[i] === undefined ? '–' : hist[i]!.toFixed(2)}
-                          </td>
-                        ))}
-                      {showRev && (
-                        <>
-                          {MONTHS.map((m, i) => (
-                            <td key={`r${m}`} className={`px-2 py-1 text-right bg-[#F4FBF6] text-[#1F7A4D] ${i === 0 ? 'border-l-2 border-line' : ''}`}>
-                              {rev[i] ? fmt(rev[i]) : ''}
-                            </td>
-                          ))}
-                          <td className="px-2 py-1 text-right bg-[#F4FBF6] text-[#1F7A4D] font-bold">{fmt(revFy)}</td>
-                        </>
-                      )}
+                      {MONTHS.map((m, i) => (
+                        <Fragment key={m}>
+                          {showVol && <td className="px-0.5 py-1 border-l border-line/60">
+                            <input
+                              aria-label={`${r.profitCenter} ${r.productCode} ${m} volume`}
+                              disabled={closed}
+                              className={inCls}
+                              value={r.volume[i] || ''}
+                              onChange={(e) => {
+                                const n = Number(e.target.value.replace(/[,\s]/g, '') || 0);
+                                if (Number.isFinite(n) && n >= 0) edit(k, (x) => ({ ...x, volume: x.volume.map((v, j) => (j === i ? n : v)) }));
+                              }}
+                            />
+                          </td>}
+                          {showPrice && <td className={`px-0.5 py-1 ${showVol ? '' : 'border-l border-line/60'}`}>
+                            <input
+                              aria-label={`${r.profitCenter} ${r.productCode} ${m} price`}
+                              disabled={closed}
+                              className={inCls}
+                              value={r.price[i] ?? ''}
+                              onChange={(e) => {
+                                const t = e.target.value.replace(/[,\s$]/g, '');
+                                const n = t === '' ? null : Number(t);
+                                if (n === null || (Number.isFinite(n) && n >= 0)) edit(k, (x) => ({ ...x, price: x.price.map((v, j) => (j === i ? n : v)) }));
+                              }}
+                            />
+                          </td>}
+                          {showRev && <td className="px-2 py-1 text-right bg-[#F4FBF6] text-[#1F7A4D] font-semibold">{rev[i] ? fmt(rev[i]) : ''}</td>}
+                        </Fragment>
+                      ))}
+                      <td className="px-3 py-1 text-right font-bold border-l border-line">
+                        {focus === 'volume'
+                          ? fmt(r.volume.reduce((a, b) => a + b, 0))
+                          : focus === 'price'
+                            ? (() => {
+                                const ps = r.price.filter((v): v is number => v !== null && v !== undefined);
+                                return ps.length ? (ps.reduce((a, b) => a + b, 0) / ps.length).toFixed(2) : '';
+                              })()
+                            : fmt(rev.reduce((a, b) => a + b, 0))}
+                      </td>
                     </tr>
                   );
                 })}
                 {!rows.length && (
                   <tr>
-                    <td colSpan={2 + (showVol ? 13 : 0) + (showPrice ? 13 : 0) + (showHist ? 4 : 0) + (showRev ? 13 : 0)} className="px-4 py-3 text-muted">
+                    <td colSpan={2 + MONTHS.length * perMonth + 1} className="px-4 py-3 text-muted">
                       No {tabInfo.label.toLowerCase()} rows for this company{applied.plant ? ' and plant' : ''} yet — add one below.
                     </td>
                   </tr>
@@ -482,6 +402,6 @@ export function SalesProjections({ focus = 'both' }: { focus?: 'both' | 'volume'
           </div>
         </section>
       )}
-    </>
+    </PlanningShell>
   );
 }

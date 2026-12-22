@@ -118,7 +118,7 @@ export function HomePage() {
               Close status
             </Link>
           </p>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+          <div className={`grid gap-4 md:grid-cols-2 lg:grid-cols-3 ${WIDE_COLS}`}>
             {SECTIONS.map((s) => (
               <SectionCard key={s.key} s={s} />
             ))}
@@ -173,7 +173,7 @@ function ModernHome({ firstName }: { firstName?: string }) {
         {/* Fills the page at any zoom: the section cards take the height left above the start tiles. */}
         <div className="min-h-full grid grid-rows-[1fr_auto] gap-5 pb-2">
           {/* Cards span two shared rows (subgrid), so every header band in a row is the same height; on one row (2xl) the page lists stretch to the bottom. */}
-          <div className="grid gap-x-5 gap-y-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6 2xl:grid-rows-[auto_1fr]">
+          <div className={`grid gap-x-5 gap-y-5 md:grid-cols-2 xl:grid-cols-3 ${WIDE_COLS} 2xl:grid-rows-[auto_1fr]`}>
             {SECTIONS.map((s) => (
               <ModernSectionCard key={s.key} s={s} />
             ))}
@@ -191,6 +191,10 @@ function ModernHome({ firstName }: { firstName?: string }) {
 }
 
 
+
+/** On wide screens every section sits on one row, as many columns as the build has sections (the lean app has no Self-Service). Literal classes so Tailwind keeps them. */
+const WIDE_COLS =
+  ({ 3: '2xl:grid-cols-3', 4: '2xl:grid-cols-4', 5: '2xl:grid-cols-5', 6: '2xl:grid-cols-6', 7: '2xl:grid-cols-7' } as Record<number, string>)[SECTIONS.length] ?? '2xl:grid-cols-6';
 
 const Chevron = () => (
   <svg viewBox="0 0 16 16" aria-hidden className="w-4 h-4 shrink-0 text-gray-400 group-hover:text-ink" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">

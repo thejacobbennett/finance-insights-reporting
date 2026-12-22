@@ -43,8 +43,13 @@ const ON_SCREEN: Partial<Record<WorkflowStep['id'], SubPage[]>> = {
   // Kept short: the Inputs guide at the top of each page walks through the rest (uploads, sales projections, …).
   'volume-price': [
     { label: 'Product map', to: '/planning/drivers?tab=products' },
-    { label: 'Volume & price inputs', to: '/planning/drivers?tab=uploads' },
+    { label: 'Volume', to: '/planning/volume-projection' },
+    { label: 'Price', to: '/planning/price-projection' },
     { label: 'Review & publish', to: '/planning/drivers?tab=review' },
+  ],
+  opex: [
+    { label: 'Upload', to: '/planning/opex' },
+    { label: 'On screen', to: '/planning/opex-lines' },
   ],
   // Each profit center's full P&L, built from the master (leads).
   masters: [{ label: 'Budget lines (by profit center)', to: '/planning/budget-lines' }],

@@ -308,20 +308,8 @@ export interface DriversSkip {
   at: string;
 }
 
-/**
- * Cycle data: how each input is provided this cycle, picked from the dropdown at the top of its page. `skip`: no input,
- * the masters keep the historical basis; `upload`: completed template files; `screen`: entered or edited on screen.
- * Volume & Price's `skip` is also written to {@link DRIVERS_SKIP_DATA}, which the rest of the workflow reads.
- */
-export const INPUT_METHODS_DATA = 'inputMethods';
-export type InputKind = 'volume-price' | 'opex' | 'depreciation';
-export type InputMethod = 'skip' | 'upload' | 'screen';
-export type InputMethods = Partial<Record<InputKind, InputMethod>> & { by?: string; at?: string };
-
 export interface WorkflowFacts {
   isRevision: boolean;
-  /** How each input is provided this cycle (unset: not picked yet). */
-  inputMethods?: InputMethods;
   /** Volume & Price skipped: revenue comes from the historical GL basis. */
   driversSkipped?: boolean;
   /** An expenses-only cycle (corporate cost centers): no Volume & Price, OpEx files or depreciation inputs. */
@@ -399,12 +387,10 @@ export function gate(id: GateId, f: WorkflowFacts): Gate | null {
     case 'pcs-not-submitted':
       return notSubmitted ? { id, message: `${plural(notSubmitted, 'profit center')} ${notSubmitted === 1 ? "hasn't" : "haven't"} submitted.`, fix: 'my-pcs' } : null;
     case 'depreciation-missing': {
-      if (f.inputMethods?.depreciation === 'skip') return null;
       const n = f.masters.filter((m) => Math.abs(m.da) < 0.5).length;
       return n ? { id, message: `Depreciation not loaded for ${plural(n, 'master')} — roll-up totals exclude it.`, fix: 'depreciation' } : null;
     }
     case 'opex-missing': {
-      if (f.inputMethods?.opex === 'skip') return null;
       const n = f.masters.filter((m) => Math.abs(m.opex) < 0.5).length;
       return n ? { id, message: `Operating expenses not loaded for ${plural(n, 'master')} — EBITDA excludes them.`, fix: 'opex' } : null;
     }
@@ -424,10 +410,8 @@ export function stepStatus(id: StepId, f: WorkflowFacts, mine = false): StepStat
       if (f.driversSkipped) return 'approved';
       return f.driverSetAt ? 'approved' : f.driverUploads ? 'in-progress' : 'not-started';
     case 'opex':
-      if (f.inputMethods?.opex === 'skip') return 'approved';
       return !masters ? 'not-started' : f.masters.every((m) => Math.abs(m.opex) >= 0.5) ? 'approved' : 'in-progress';
     case 'depreciation':
-      if (f.inputMethods?.depreciation === 'skip') return 'approved';
       return !masters ? 'not-started' : f.masters.every((m) => Math.abs(m.da) >= 0.5) ? 'approved' : 'in-progress';
     case 'masters':
       return !masters ? 'not-started' : allApproved ? 'approved' : f.assigned ? 'submitted' : 'in-progress';
@@ -597,8 +581,6 @@ export function requirements(id: StepId, f: WorkflowFacts, mine = false): Requir
         { id: 'publish', label: 'Review them against last year and publish them as a Volume & Price set', done: !!f.driverSetAt, required: true, who: 'lead', action: { label: 'Review & publish', to: `${vp}?tab=review` } },
       ];
     case 'opex':
-      if (f.inputMethods?.opex === 'skip')
-        return [{ id: 'skipped', label: 'Skipped: masters keep operating expenses from the historical basis', done: true, required: false, who: 'lead', action: { label: 'OpEx', to: '/planning/opex' } }];
       return [
         {
           id: 'opex',
@@ -610,8 +592,6 @@ export function requirements(id: StepId, f: WorkflowFacts, mine = false): Requir
         },
       ];
     case 'depreciation':
-      if (f.inputMethods?.depreciation === 'skip')
-        return [{ id: 'skipped', label: 'Skipped: masters keep D&A from the historical basis', done: true, required: false, who: 'lead', action: { label: 'Depreciation', to: '/planning/depreciation' } }];
       return [
         {
           id: 'da',

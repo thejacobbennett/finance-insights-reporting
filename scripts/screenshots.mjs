@@ -10,17 +10,20 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const PORT = 4173;
-const base = `http://localhost:${PORT}`;
+const live = process.env.SCREENSHOT_BASE_URL?.replace(/\/$/, '');
+const base = live || `http://localhost:${PORT}`;
+const segment = process.env.SCREENSHOT_SEGMENT || 'Industrial Materials';
 const out = 'docs/screenshots';
 
 /** The pages of the trimmed app: LEAN_ROUTES in src/profile/variant.ts, plus the landing page. */
 const block = readFileSync('src/profile/variant.ts', 'utf8').match(/const LEAN_ROUTES = new Set\(\[([\s\S]*?)\]\)/)?.[1] ?? '';
-const routes = ['/', ...[...block.matchAll(/'([^']+)'/g)].map((m) => m[1])];
+const allRoutes = ['/', ...[...block.matchAll(/'([^']+)'/g)].map((m) => m[1])];
+const routes = process.env.SCREENSHOT_ROUTES?.split(',') || allRoutes;
 const fileOf = (route) => (route === '/' ? 'home' : route.slice(1).replace(/\//g, '-'));
 
-const server = spawn(`npx vite preview --port ${PORT} --strictPort`, { shell: true, stdio: 'ignore' });
+const server = live ? null : spawn(`npx vite preview --port ${PORT} --strictPort`, { shell: true, stdio: 'ignore' });
 // Until the preview server answers (up to a minute).
-for (let i = 0; i < 120; i++) {
+for (let i = 0; !live && i < 120; i++) {
   if (await fetch(base).then((r) => r.ok, () => false)) break;
   await new Promise((ok) => setTimeout(ok, 500));
 }
@@ -59,17 +62,42 @@ try {
     current = route;
     await page.goto(base + route);
     await settle();
-    await page.waitForTimeout(800); // charts animate in
+    const companies = page.getByRole('region', { name: 'Search companies' });
+    if (await companies.count()) {
+      const choice = companies.getByRole('checkbox', { name: segment, exact: true });
+      await choice.waitFor({ state: 'visible', timeout: 30000 });
+      const all = companies.getByRole('checkbox', { name: 'Select all', exact: true });
+      if (await choice.getAttribute('aria-checked') !== 'true' || await all.getAttribute('aria-checked') === 'true') {
+        await choice.click();
+      }
+      if (await choice.getAttribute('aria-checked') !== 'true' || await all.getAttribute('aria-checked') === 'true') {
+        throw new Error(`Could not isolate ${segment} on ${route}`);
+      }
+      await settle();
+    }
+    // Report calculations run in-browser; fixture network idleness is not sufficient.
+    await page.locator('main').getByText('Loading…', { exact: true }).waitFor({ state: 'hidden', timeout: 90000 });
+    await page.getByRole('status', { name: 'Loading values' }).first().waitFor({ state: 'hidden', timeout: 90000 });
+    if (companies && await companies.count()) {
+      await page.waitForFunction(() => /\$\s*[\d,.]+/.test(document.querySelector('main')?.innerText || ''), null, { timeout: 90000 });
+    }
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(1200); // charts animate in
     const file = `${fileOf(route)}.png`;
+    const main = await page.locator('main').innerText().catch(() => '');
+    console.log(`Preview ${route}: ${main.replace(/\s+/g, ' ').slice(0, 240)}`);
+    if (await page.getByText(/Not in this demo's recorded data/).isVisible().catch(() => false)) {
+      console.warn(`Unrecorded-data notice still visible on ${route}`);
+    }
     await page.screenshot({ path: `${out}/${file}` });
     index.push({ route, file, title: await page.title() });
     console.log(`${route}${missing.get(route) ? `  (${missing.get(route)} unrecorded queries)` : ''}`);
   }
 } finally {
   await browser.close();
-  server.kill();
-  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(server.pid), '/T', '/F']);
+  server?.kill();
+  if (server && process.platform === 'win32') spawnSync('taskkill', ['/pid', String(server.pid), '/T', '/F']);
 }
-writeFileSync(`${out}/index.json`, JSON.stringify(index, null, 2));
+if (!process.env.SCREENSHOT_ROUTES) writeFileSync(`${out}/index.json`, JSON.stringify(index, null, 2));
 const total = [...missing.values()].reduce((a, b) => a + b, 0);
 console.log(total ? `${total} unrecorded queries (pages show no data for those)` : 'every query was recorded');

@@ -1,3 +1,9 @@
+import { pnlDim, pnlMeasure } from '@/services/staticEngine/pnlMeasures';
+import { bsColumn } from '@/services/staticEngine/bsColumns';
+import { bsDisplayKind, bsNumericKind, isBsTrendDim } from '@/services/staticEngine/bsDisplayRefs';
+import { pnlTrendKind, trendField } from '@/services/staticEngine/pnlTrendRefs';
+import { tagged, type ProfitCenterPick } from '@/services/staticEngine/requests';
+
 import { STATEMENTS, TOGGLES, type StatementDef, type StatementKey } from './model';
 
 /**
@@ -41,9 +47,9 @@ export const COMPANY_COLUMNS = [
   'DIM_COMPANY[CompanyGroup]',
   'DIM_COMPANY[CompanyNameWithCode]',
 ];
+/** The profit center slicer's levels: Profit Center Group (ProfitCenterL2) › Profit Center. */
 export const PROFIT_CENTER_COLUMNS = [
   'DIM_SAP_HIERARCHY_PCDEMO[ProfitCenterL2]',
-  'DIM_SAP_HIERARCHY_PCDEMO[ProfitCenterL3]',
   'DIM_SAP_HIERARCHY_PCDEMO[ProfitCenter]',
 ];
 
@@ -111,15 +117,16 @@ export const nonPeriodArgs = (f: Filters): string[] => filterArgs(f).slice(1);
 // ---------------------------------------------------------------------------
 
 export const viewListQuery = (s: StatementDef) =>
-  `EVALUATE SELECTCOLUMNS(${s.viewTable}, "view", ${s.viewTable}[ViewSelection], "sort", ${s.viewTable}[Sort]) ORDER BY [sort]`;
+  tagged(`EVALUATE SELECTCOLUMNS(${s.viewTable}, "view", ${s.viewTable}[ViewSelection], "sort", ${s.viewTable}[Sort]) ORDER BY [sort]`, { kind: 'statementParam', key: s.key, table: 'views' });
 
 const paramQuery = (p: StatementDef['measuresParam']) =>
   `EVALUATE SELECTCOLUMNS(${p.table}, "label", ${p.table}[${p.label}], "fields", ${p.table}[${p.fields}], "order", ${p.table}[${p.order}], "view", ${p.table}[Value4]) ORDER BY [order]`;
 
-export const measuresParamQuery = (s: StatementDef) => paramQuery(s.measuresParam);
-export const dimensionsParamQuery = (s: StatementDef) => paramQuery(s.dimensionsParam);
+// The static engine answers these from the model's own parameter tables (staticEngine/statementParams.json).
+export const measuresParamQuery = (s: StatementDef) => tagged(paramQuery(s.measuresParam), { kind: 'statementParam', key: s.key, table: 'measures' });
+export const dimensionsParamQuery = (s: StatementDef) => tagged(paramQuery(s.dimensionsParam), { kind: 'statementParam', key: s.key, table: 'dims' });
 export const dimensionsLevel2ParamQuery = (s: StatementDef) =>
-  s.dimensionsLevel2Param ? paramQuery(s.dimensionsLevel2Param) : null;
+  s.dimensionsLevel2Param ? tagged(paramQuery(s.dimensionsLevel2Param), { kind: 'statementParam', key: s.key, table: 'dims2' }) : null;
 
 // ---------------------------------------------------------------------------
 // Matrix
@@ -147,7 +154,36 @@ export interface MatrixQuery {
   dims: string[];
   /** Extra filter arguments, e.g. which `dimension` values are expanded. */
   extraFilters?: string[];
+  /** The `dims[0]` values `extraFilters` drills into (what the static engine reads instead of the DAX). */
+  expanded?: string[];
 }
+
+/** Whether the static engine can answer a matrix query (the Income Statement, with measures and fields it knows). */
+const staticPnl = (q: MatrixQuery) =>
+  q.key === 'pnl' &&
+  (!q.extraFilters?.length || (q.expanded !== undefined && q.dims.length === 2)) &&
+  q.cols.measures.every((m) => pnlMeasure(m.ref)) &&
+  q.dims.every((d) => pnlDim(d));
+
+/** Whether the static engine can answer a Balance Sheet matrix query (numeric columns it knows, no column axis). */
+const staticBs = (q: MatrixQuery) => q.key === 'bs' && !q.extraFilters?.length && !q.dims.length && q.cols.measures.every((m) => bsColumn(m.ref));
+
+/** Whether the static engine can answer an Income Statement trend view query (its trend measures by date view fields). */
+const staticPnlTrend = (q: MatrixQuery) =>
+  q.key === 'pnl' &&
+  q.cols.measures.length > 0 &&
+  q.cols.measures.every((m) => pnlTrendKind(m.ref)) &&
+  q.dims.every((d) => trendField(d)) &&
+  (q.dims.length <= 1 ? !q.extraFilters?.length : q.dims.length === 2 && q.expanded !== undefined && trendField(q.dims[0]) === 'Year' && trendField(q.dims[1]) === 'YearPeriod');
+
+/** Whether the static engine can answer a /bs report view query (its "… Display" columns, by YearPeriod at most). */
+const staticBsDisplay = (q: MatrixQuery) =>
+  q.key === 'bs' &&
+  !q.extraFilters?.length &&
+  q.dims.length <= 1 &&
+  q.dims.every(isBsTrendDim) &&
+  q.cols.measures.length > 0 &&
+  q.cols.measures.every((m) => bsDisplayKind(m.ref));
 
 /**
  * All rows at hierarchy level `depth` beneath `under`. Every ancestor level is
@@ -170,7 +206,7 @@ export function matrixQuery(q: MatrixQuery): string {
   const onHierarchy = level.column.startsWith(`${s.hierarchyTable}[`);
   const measure = (ref: string) => (onHierarchy ? `IF(NOT ISEMPTY(${s.hierarchyTable}), ${ref})` : ref);
 
-  return [
+  const dax = [
     'EVALUATE',
     'SUMMARIZECOLUMNS(',
     '  ' +
@@ -187,6 +223,21 @@ export function matrixQuery(q: MatrixQuery): string {
       ].join(',\n  '),
     ')',
   ].join('\n');
+  if (staticBs(q)) return tagged(dax, { kind: 'bsMatrix', f: q.filters, under: q.under, depth: q.depth, refs: q.cols.measures.map((m) => m.ref) });
+  if (staticBsDisplay(q))
+    return tagged(dax, { kind: 'bsDisplay', f: q.filters, under: q.under, depth: q.depth, refs: q.cols.measures.map((m) => m.ref), dims: q.dims });
+  if (staticPnlTrend(q))
+    return tagged(dax, { kind: 'pnlTrend', f: q.filters, under: q.under, depth: q.depth, refs: q.cols.measures.map((m) => m.ref), dims: q.dims, expanded: q.expanded ?? [] });
+  if (!staticPnl(q)) return dax;
+  return tagged(dax, {
+    kind: 'pnlMatrix',
+    f: q.filters,
+    under: q.under,
+    depth: q.depth,
+    refs: q.cols.measures.map((m) => m.ref),
+    dims: q.dims,
+    expanded: q.expanded ?? [],
+  });
 }
 
 /**
@@ -207,7 +258,8 @@ export const BS_SIDES = ['Assets', 'Liabilities', 'Minority Interests', "Stockho
 export function sideTotalsQuery(q: { view: string; cols: MatrixColumns; filters: Filters; dims: string[] }): string {
   const s = STATEMENTS.bs;
   const level = s.levels[0].column;
-  return [
+  const refs = q.cols.measures.map((m) => numericRef(m.ref));
+  const dax = [
     'EVALUATE',
     'SUMMARIZECOLUMNS(',
     '  ' +
@@ -221,6 +273,10 @@ export function sideTotalsQuery(q: { view: string; cols: MatrixColumns; filters:
       ].join(',\n  '),
     ')',
   ].join('\n');
+  if (!q.dims.length && refs.every((r) => bsColumn(r))) return tagged(dax, { kind: 'bsSideTotals', f: q.filters, refs, sides: BS_SIDES });
+  if (q.dims.length <= 1 && q.dims.every(isBsTrendDim) && refs.length && refs.every((r) => bsNumericKind(r) !== undefined))
+    return tagged(dax, { kind: 'bsDisplayTotals', f: q.filters, refs, sides: BS_SIDES, dims: q.dims });
+  return dax;
 }
 
 /**
@@ -230,7 +286,8 @@ export function sideTotalsQuery(q: { view: string; cols: MatrixColumns; filters:
  */
 export function rootMembersQuery(key: StatementKey): string {
   const level = STATEMENTS[key].levels[0];
-  return `EVALUATE SUMMARIZECOLUMNS(${level.column}, "sort", ${level.sortExpr})`;
+  const dax = `EVALUATE SUMMARIZECOLUMNS(${level.column}, "sort", ${level.sortExpr})`;
+  return key === 'bs' ? tagged(dax, { kind: 'bsRoots' }) : dax;
 }
 
 // ---------------------------------------------------------------------------
@@ -238,7 +295,7 @@ export function rootMembersQuery(key: StatementKey): string {
 // ---------------------------------------------------------------------------
 
 /** Periods the "As Of Fiscal Period" slicer offers, newest first. */
-export const periodListQuery = () => `
+export const periodListQuery = () => tagged(`
 EVALUATE
 FILTER(
   SUMMARIZECOLUMNS(
@@ -249,7 +306,7 @@ FILTER(
   ),
   [f] <> BLANK()
 )
-ORDER BY [key] DESC`;
+ORDER BY [key] DESC`, { kind: 'periodList' });
 
 /**
  * Actual GL postings (FACT_SAP_PCA01 rows with ActPlanStatus "Actual") in the As Of period's fiscal year, up to that
@@ -267,7 +324,8 @@ const withPostings = (asOf?: number | null) => (asOf ? ' && [n] > 0' : '');
  * FISCPER), only companies with actual GL postings in that fiscal year to date. With `filter` (e.g. the Profit
  * Center slicer's), only companies whose postings fall under it.
  */
-export const companyListQuery = (asOf?: number | null, filter?: string | null) => `
+export const companyListQuery = (asOf?: number | null, filter?: string | null, pc?: ProfitCenterPick) => {
+  const dax = `
 EVALUATE
 FILTER(
   SUMMARIZECOLUMNS(
@@ -278,19 +336,23 @@ FILTER(
   [f] <> BLANK() && NOT ISBLANK(DIM_COMPANY[Business Segment])${withPostings(asOf)}
 )
 ORDER BY DIM_COMPANY[Business Segment], DIM_COMPANY[CompanyGroup], DIM_COMPANY[CompanyNameWithCode]`;
+  // `pc`: the profit center pick `filter` was made from, which the static engine reads instead of the DAX.
+  if (filter && !pc) return dax;
+  return tagged(dax, { kind: 'companyList', asOf: asOf ?? null, pc: filter && pc ? pc : null });
+};
 
-/** Profit Center L2 > L3 > PC, cross-filtered by the selected companies; with `asOf`, only those with actual GL postings that fiscal year to date. */
-export const profitCenterListQuery = (companies: string[], asOf?: number | null) => `
+/** Profit Center Group (L2) > Profit Center, cross-filtered by the selected companies; with `asOf`, only those with actual GL postings that fiscal year to date. */
+export const profitCenterListQuery = (companies: string[], asOf?: number | null) => tagged(`
 EVALUATE
 FILTER(
   SUMMARIZECOLUMNS(
-    DIM_SAP_HIERARCHY_PCDEMO[ProfitCenterL2], DIM_SAP_HIERARCHY_PCDEMO[ProfitCenterL3], DIM_SAP_HIERARCHY_PCDEMO[ProfitCenter],
+    DIM_SAP_HIERARCHY_PCDEMO[ProfitCenterL2], DIM_SAP_HIERARCHY_PCDEMO[ProfitCenter],
     ${companies.length ? treatas(companies, 'DIM_COMPANY[CompanyNameWithCode]') + ',' : ''}
     "f", [z_SlicerFilter]${postingsIn(asOf)}
   ),
   [f] <> BLANK()${withPostings(asOf)}
 )
-ORDER BY DIM_SAP_HIERARCHY_PCDEMO[ProfitCenterL2], DIM_SAP_HIERARCHY_PCDEMO[ProfitCenterL3], DIM_SAP_HIERARCHY_PCDEMO[ProfitCenter]`;
+ORDER BY DIM_SAP_HIERARCHY_PCDEMO[ProfitCenterL2], DIM_SAP_HIERARCHY_PCDEMO[ProfitCenter]`, { kind: 'profitCenterList', companies, asOf: asOf ?? null });
 
 /**
  * Company chip text when only profit centers are filtered: the companies those profit centers post to
@@ -332,7 +394,7 @@ export function companyScopeText(f: Pick<Filters, 'companyScope'>): string | nul
   return str(`${SCOPE_LEVELS[s.columns.length - 1] ?? 'Company(s)'}: ${shown}`);
 }
 
-export const headerQuery = (filters: Filters) => `
+export const headerQuery = (filters: Filters) => tagged(`
 EVALUATE
 SUMMARIZECOLUMNS(
   ${filterArgs(filters).join(',\n  ')},
@@ -341,4 +403,4 @@ SUMMARIZECOLUMNS(
   "company", ${companyScopeText(filters) ?? (!companyFiltered(filters) && profitCenterArg(filters) ? PC_COMPANIES_TEXT : '[SelectedCompanyText]')},
   "pc", [SelectedProfitCenterText],
   "period", [SelectedFiscalPeriodsText]
-)`;
+)`, { kind: 'header', f: filters });

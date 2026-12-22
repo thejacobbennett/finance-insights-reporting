@@ -118,7 +118,7 @@ function Content() {
 
   // ---- Trend chart: the chart metric ("All" = net income, the report's default), filtered by the picked row.
   const metric = SUMMARY_METRICS.find((m) => m.label === metricName) ?? SUMMARY_METRICS[SUMMARY_METRICS.length - 1];
-  const trend = useDax(summaryTrendQuery(filters, metric, picked ? rowArgs(picked) : []));
+  const trend = useDax(summaryTrendQuery(filters, metric, picked ? rowArgs(picked) : [], picked ?? []));
   const chart = useMemo(() => {
     const rows = trend.rows ?? [];
     const labels = rows.map((r) => String(r.PeriodNum));

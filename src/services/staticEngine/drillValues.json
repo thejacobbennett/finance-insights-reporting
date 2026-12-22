@@ -1,0 +1,302 @@
+[
+ {
+  "view": "Curr Mth / YTD",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act (P&L) Display]",
+  "order": 0
+ },
+ {
+  "view": "Curr Mth / YTD",
+  "label": "YTD Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act YTD (P&L) Display]",
+  "order": 10
+ },
+ {
+  "view": "Curr Mth / YTD with Plan",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act (P&L) Display]",
+  "order": 20
+ },
+ {
+  "view": "Curr Mth / YTD with Plan",
+  "label": "YTD Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act YTD (P&L) Display]",
+  "order": 50
+ },
+ {
+  "view": "Curr Mth / Prior Mth",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act (P&L) Display]",
+  "order": 80
+ },
+ {
+  "view": "Curr Mth / Prior Mth",
+  "label": "Prior Mth",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act Prior Mth (P&L) Display]",
+  "order": 90
+ },
+ {
+  "view": "Curr Mth / Plan",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act (P&L) Display]",
+  "order": 110
+ },
+ {
+  "view": "Curr Mth / Budget",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act (P&L) Display]",
+  "order": 140
+ },
+ {
+  "view": "YTD / Prior YTD",
+  "label": "YTD Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act YTD (P&L) Display]",
+  "order": 170
+ },
+ {
+  "view": "YTD / Prior YTD",
+  "label": "Prior YTD",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act PYTD (P&L) Display]",
+  "order": 180
+ },
+ {
+  "view": "YTD / Plan",
+  "label": "YTD Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act YTD (P&L) Display]",
+  "order": 200
+ },
+ {
+  "view": "YTD / Budget",
+  "label": "YTD Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act YTD (P&L) Display]",
+  "order": 320
+ },
+ {
+  "view": "QTD / PY QTD",
+  "label": "QTD Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act QTD (P&L) Display]",
+  "order": 350
+ },
+ {
+  "view": "QTD / PY QTD",
+  "label": "PY QTD",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act Prior QTD (P&L) Display]",
+  "order": 360
+ },
+ {
+  "view": "QTD / Plan",
+  "label": "QTD Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act QTD (P&L) Display]",
+  "order": 380
+ },
+ {
+  "view": "QTD / Budget",
+  "label": "QTD Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act QTD (P&L) Display]",
+  "order": 410
+ },
+ {
+  "view": "Curr Mth By Cost Center",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act (P&L) Display]",
+  "order": 440
+ },
+ {
+  "view": "YTD By Cost Center",
+  "label": "YTD Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act YTD (P&L) Display]",
+  "order": 450
+ },
+ {
+  "view": "Curr Mth By Profit Center",
+  "label": " Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act (P&L) Display]",
+  "order": 460
+ },
+ {
+  "view": "YTD By Profit Center",
+  "label": "YTD Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act YTD (P&L) Display]",
+  "order": 470
+ },
+ {
+  "view": "Fiscal YTD Trend by Period",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Curr Mth Trend (P&L - drill thru)]",
+  "order": 480
+ },
+ {
+  "view": "12 Mth Trend by Period",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Curr Mth R12 Trend (P&L - drill thru)]",
+  "order": 490
+ },
+ {
+  "view": "24 Mth Trend by Period",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Curr Mth R24 Trend (P&L - drill thru)]",
+  "order": 500
+ },
+ {
+  "view": "Projected Yr-End Trend - Plan",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Curr Mth Trend (P&L - drill thru)]",
+  "order": 501
+ },
+ {
+  "view": "Projected Yr-End Trend - Budget",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Curr Mth Trend (P&L - drill thru)]",
+  "order": 502
+ },
+ {
+  "view": "Projected Yr-End Total vs. Plan",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act & Plan (P&L - Projected Total Yr Total) ACTUALS ONLY]",
+  "order": 503
+ },
+ {
+  "view": "Projected Yr-End Total vs. Budget",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act & Plan (P&L - Projected Total Yr Total) ACTUALS ONLY]",
+  "order": 504
+ },
+ {
+  "view": "Curr Yr Budget Trend",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Curr Yr Trend (P&L - drill thru)]",
+  "order": 505
+ },
+ {
+  "view": "Curr Yr Budget Trend w/ Actuals",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Curr Yr Trend (P&L - drill thru)]",
+  "order": 506
+ },
+ {
+  "view": "Curr Yr Plan Trend",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Curr Yr Trend (P&L - drill thru)]",
+  "order": 507
+ },
+ {
+  "view": "Curr Yr Plan Trend w/ Actuals",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Curr Yr Trend (P&L - drill thru)]",
+  "order": 508
+ },
+ {
+  "view": "Fiscal YTD Trend by Quarter",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Curr Quarter Trend (P&L - drill thru)]",
+  "order": 510
+ },
+ {
+  "view": "12 Mth Trend by Quarter",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Curr Quarter R12 Trend (P&L - drill thru)]",
+  "order": 520
+ },
+ {
+  "view": "24 Mth Trend by Quarter",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Curr Quarter R24 Trend (P&L - drill thru)]",
+  "order": 530
+ },
+ {
+  "view": "3 Yr Comparative - Curr Mth",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[3 Yr Comparative - Curr Mth (P&L - drill thru)]",
+  "order": 540
+ },
+ {
+  "view": "3 Yr Comparative - Curr Mth / YTD",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[3 Yr Comparative - Curr Mth (P&L - drill thru)]",
+  "order": 560
+ },
+ {
+  "view": "3 Yr Comparative - Curr Mth / YTD",
+  "label": "YTD Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[3 Yr Comparative - YTD (P&L - drill thru)]",
+  "order": 570
+ },
+ {
+  "view": "TTM vs. Prior TTM",
+  "label": "TTM Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Curr Mth R12 Trend (P&L - drill thru)]",
+  "order": 580
+ },
+ {
+  "view": "TTM vs. Prior TTM",
+  "label": "Prior TTM",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Prior TTM (P&L) Display]",
+  "order": 590
+ },
+ {
+  "view": "TTM vs. Plan TTM",
+  "label": "TTM Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Curr Mth R12 Trend (P&L) Display]",
+  "order": 610
+ },
+ {
+  "view": "Trend by Year (Drill to Period)",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Curr Mth All Time Trend (P&L - drill thru)]",
+  "order": 640
+ },
+ {
+  "view": "TTM Trend by Period - YTD",
+  "label": "TTM Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[TTM - YTD Trend (P&L) Display]",
+  "order": 650
+ },
+ {
+  "view": "TTM Trend by Period - 12 Mths",
+  "label": "TTM Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[TTM - R12 Trend (P&L)]",
+  "order": 660
+ },
+ {
+  "view": "TTM Trend by Period - 24 Mths",
+  "label": "TTM Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[TTM - R24 Trend (P&L)]",
+  "order": 670
+ },
+ {
+  "view": "Curr Mth By Company",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act (P&L) Display]",
+  "order": 680
+ },
+ {
+  "view": "YTD By Company",
+  "label": "YTD Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act YTD (P&L) Display]",
+  "order": 690
+ },
+ {
+  "view": "Curr Mth / YTD By Company",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act (P&L) Display]",
+  "order": 700
+ },
+ {
+  "view": "Curr Mth / YTD By Company",
+  "label": "YTD Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act YTD (P&L) Display]",
+  "order": 710
+ },
+ {
+  "view": "Curr Mth By Business Segment",
+  "label": "Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act (P&L) Display]",
+  "order": 720
+ },
+ {
+  "view": "YTD By Business Segment",
+  "label": "YTD Actual Amt",
+  "fields": "'zHelper_IncomeStmt_FinancialsStructure'[Act YTD (P&L) Display]",
+  "order": 730
+ }
+]

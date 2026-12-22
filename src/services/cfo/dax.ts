@@ -5,6 +5,7 @@
  */
 import { filterArgs, nonPeriodArgs, treatas, type Filters } from '@/services/financials/dax';
 import { VIEW_BY_COLUMN, type TimeDisplayed, type ViewBy } from '@/services/financials/dashboards';
+import { tagged } from '@/services/staticEngine/requests';
 
 const PERIOD = 'DATE_FISCALPERIOD[YearMonthDefaultAll]';
 const ACCOUNT = 'zHelper_IncomeStmt_FinancialsStructure[AccountTypeName]';
@@ -15,7 +16,12 @@ const summarize = (args: string[]) => `EVALUATE SUMMARIZECOLUMNS(\n  ${args.join
 
 /** P&L by account type and Level 3 line for Time Displayed at one label, sign corrected (costs negative). */
 export const pnlLinesQuery = (f: Filters, label: string, time: TimeDisplayed) =>
-  summarize([ACCOUNT, PNL_L3, treatas([label], PERIOD), ...nonPeriodArgs(f), timeFilter(time), '"v", [Act (P&L) SelectedTime (sign corrected)]']);
+  tagged(summarize([ACCOUNT, PNL_L3, treatas([label], PERIOD), ...nonPeriodArgs(f), timeFilter(time), '"v", [Act (P&L) SelectedTime (sign corrected)]']), {
+    kind: 'pnlLines',
+    f,
+    label,
+    time,
+  });
 
 /** Headline P&L and budget per unit (company or profit center division) at each label. */
 export const unitPnlQuery = (f: Filters, labels: string[], time: TimeDisplayed, viewBy: ViewBy) =>

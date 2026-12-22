@@ -41,6 +41,7 @@ import { SapExportPage } from '@/pages/planning/StepPages';
 import { WorkflowHomePage } from '@/pages/planning/WorkflowHomePage';
 import { ScorecardPage } from '@/pages/ScorecardPage';
 import { StatementPage } from '@/pages/StatementPage';
+import { UNIT_ECONOMICS_VIEWS } from '@/services/unitEconomics/views';
 
 const REPORT_PAGES = [
   // The Budget Builder app (planning variant) opens on the guided workflow's home.
@@ -65,7 +66,8 @@ const REPORT_PAGES = [
   { path: '/analysis/expense', element: <ExpenseAnalysisPage /> },
   { path: '/analysis/unit-economics', element: <UnitEconomicsPage /> },
   { path: '/analysis/unit-economics/pareto', element: <ParetoPage section="unit" /> },
-  { path: '/analysis/unit-economics/:view', element: <UnitEconomicsPage /> },
+  // One route per view (not /:view): a variant keeps or drops each view's own path (routeEnabled).
+  ...UNIT_ECONOMICS_VIEWS.filter((v) => v.to !== '/analysis/unit-economics').map((v) => ({ path: v.to, element: <UnitEconomicsPage /> })),
   { path: '/pnl/pareto', element: <ParetoPage section="income" /> },
   { path: '/bs/pareto', element: <ParetoPage section="balance" /> },
   { path: '/cf/pareto', element: <ParetoPage section="cash" /> },

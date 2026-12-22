@@ -8,6 +8,8 @@
  * credit), so revenue is positive, costs negative and net income signed.
  */
 import { scopeArgs, str, treatas, type Filters } from '../financials/dax';
+import type { AcctFilter, LedgerMeasure, LedgerSpec } from '../staticEngine/ledgerSpec';
+import { tagged } from '../staticEngine/requests';
 
 import {
   ALLOC_NODES,
@@ -47,6 +49,19 @@ const DEFINE = [
 
 const LINE_COLUMNS = [...BASE_KEYS, ...Object.keys(ALLOC_NODES)].map((k) => `"${k}", [_${k}]`);
 
+/** An account node as the static engine's account filter (see staticEngine/ledgerSpec.ts). */
+export const nodeAcct = (n: AccountNode): AcctFilter => ('rest' in n ? { rest: OTHER_EXCLUDES } : { col: n.column, keys: [n.key] });
+/** The query measures as the static engine's: one per base line and allocation node. */
+const LINE_MEASURES: LedgerMeasure[] = [
+  ...BASE_KEYS.map((k): LedgerMeasure => ({ as: k, src: 'ledger', acct: [nodeAcct(LINE[k].node!)] })),
+  ...Object.entries(ALLOC_NODES).map(([k, node]): LedgerMeasure => ({ as: k, src: 'ledger', acct: [{ col: 'AccountL4Key', keys: [node] }] })),
+];
+/** A year window as the static engine's periods (a whole year takes period 013 too). */
+export const windowPeriods = (w: YearWindow): LedgerSpec['periods'] => ({ years: w.years, through: w.throughPeriod >= 12 ? 13 : w.throughPeriod });
+/** Tags `dax` with the static engine's ledger request for the same query. */
+const asLedger = (dax: string, spec: LedgerSpec) => tagged(dax, { kind: 'ledger', spec });
+const drillWhere = (drill: DrillStep[] = []): [string, string][] => drill.map((d) => [UNIT_LEVEL[d.level].column, d.value]);
+
 /** The window's years, cut at its period for YTD (period 013 only belongs to a full year). */
 export function windowFilter(w: YearWindow): string {
   if (w.throughPeriod >= 12) return `TREATAS({${w.years.join(', ')}}, ${D}[FiscalYear])`;
@@ -70,21 +85,27 @@ function query(groupBy: string[], filters: string[], columns: string[], orderBy?
 
 /** "As Of Fiscal Period" slicer value → its FiscalYearPeriod key, e.g. "Prior Period" → "2027002". */
 export const asOfQuery = (period: string) =>
-  `EVALUATE ROW("key", CALCULATE(MAX(${D}[FiscalYearPeriod]), ${treatas([period], `${D}[YearMonthDefaultAll]`)}))`;
+  tagged(`EVALUATE ROW("key", CALCULATE(MAX(${D}[FiscalYearPeriod]), ${treatas([period], `${D}[YearMonthDefaultAll]`)}))`, { kind: 'asOfKey', period });
 
 /** Every base line per fiscal year for the scope: one row per year. */
 export const linesQuery = (scope: Scope, w: YearWindow, drill?: DrillStep[]) =>
-  query([`${D}[FiscalYear]`], [windowFilter(w), ...scopeArgs(scope), ...drillArgs(drill)], LINE_COLUMNS, `${D}[FiscalYear]`);
+  asLedger(query([`${D}[FiscalYear]`], [windowFilter(w), ...scopeArgs(scope), ...drillArgs(drill)], LINE_COLUMNS, `${D}[FiscalYear]`), {
+    groupBy: [`${D}[FiscalYear]`],
+    scope,
+    periods: windowPeriods(w),
+    where: drillWhere(drill),
+    measures: LINE_MEASURES,
+    orderBy: ['FiscalYear'],
+  });
 
 /**
  * Base lines per unit per year, e.g. every profit center's P&L. Units with no
  * activity in the window are dropped by SUMMARIZECOLUMNS.
  */
 export const unitLinesQuery = (scope: Scope, w: YearWindow, level: UnitLevel, drill: DrillStep[]) =>
-  query(
-    [UNIT_LEVEL[level].column, `${D}[FiscalYear]`],
-    [windowFilter(w), ...scopeArgs(scope), ...drillArgs(drill)],
-    LINE_COLUMNS
+  asLedger(
+    query([UNIT_LEVEL[level].column, `${D}[FiscalYear]`], [windowFilter(w), ...scopeArgs(scope), ...drillArgs(drill)], LINE_COLUMNS),
+    { groupBy: [UNIT_LEVEL[level].column, `${D}[FiscalYear]`], scope, periods: windowPeriods(w), where: drillWhere(drill), measures: LINE_MEASURES }
   );
 
 /** The level a unit rolls up to (profit center → division, rollup → division, division → company → group → segment). */
@@ -99,9 +120,15 @@ export const PARENT_LEVEL: Partial<Record<UnitLevel, UnitLevel>> = {
 /** Each unit at `level` with its parent unit, for the "Parent" column. */
 export const unitParentsQuery = (scope: Scope, w: YearWindow, level: UnitLevel, drill: DrillStep[]) => {
   const parent = PARENT_LEVEL[level];
-  return parent
-    ? query([UNIT_LEVEL[level].column, UNIT_LEVEL[parent].column], [windowFilter(w), ...scopeArgs(scope), ...drillArgs(drill)], ['"x", [_act]'])
-    : null;
+  if (!parent) return null;
+  const groupBy = [UNIT_LEVEL[level].column, UNIT_LEVEL[parent].column];
+  return asLedger(query(groupBy, [windowFilter(w), ...scopeArgs(scope), ...drillArgs(drill)], ['"x", [_act]']), {
+    groupBy,
+    scope,
+    periods: windowPeriods(w),
+    where: drillWhere(drill),
+    measures: [{ as: 'x', src: 'ledger' }],
+  });
 };
 
 /** Account levels an income-statement row can drill through, top down. */
@@ -116,11 +143,17 @@ const nameCol = (level: number) => `${H}[AccountL${level}]`;
  */
 export function accountChildrenQuery(scope: Scope, w: YearWindow, parent: AccountNode): string {
   const level = ACCOUNT_LEVELS.find((l) => l > nodeLevel(parent)) ?? 5;
-  return query(
-    [keyCol(level), nameCol(level), `${D}[FiscalYear]`],
-    [windowFilter(w), ...scopeArgs(scope), ...nodeFilters(parent)],
-    ['"v", [_act]', `"sort", IGNORE(MIN(${H}[RACCTSort]))`]
-  );
+  const groupBy = [keyCol(level), nameCol(level), `${D}[FiscalYear]`];
+  return asLedger(query(groupBy, [windowFilter(w), ...scopeArgs(scope), ...nodeFilters(parent)], ['"v", [_act]', `"sort", IGNORE(MIN(${H}[RACCTSort]))`]), {
+    groupBy,
+    scope,
+    periods: windowPeriods(w),
+    acct: [nodeAcct(parent)],
+    measures: [
+      { as: 'v', src: 'ledger' },
+      { as: 'sort', src: 'glSort' },
+    ],
+  });
 }
 
 /** Level of the hierarchy column a node filters. */
@@ -137,18 +170,34 @@ export const isGlKey = (key: string) => /^\d+$/.test(key);
 
 /** Expense sub-categories (Salaries, Repairs & Maintenance, …) of Operating, Marketing and G&A per year. */
 export const expenseDriversQuery = (scope: Scope, w: YearWindow, drill?: DrillStep[]) =>
-  query(
-    [keyCol(3), keyCol(4), nameCol(4), `${D}[FiscalYear]`],
-    [windowFilter(w), ...scopeArgs(scope), ...drillArgs(drill), treatas(Object.values(EXPENSE_L3), keyCol(3))],
-    ['"v", [_act]']
+  asLedger(
+    query(
+      [keyCol(3), keyCol(4), nameCol(4), `${D}[FiscalYear]`],
+      [windowFilter(w), ...scopeArgs(scope), ...drillArgs(drill), treatas(Object.values(EXPENSE_L3), keyCol(3))],
+      ['"v", [_act]']
+    ),
+    {
+      groupBy: [keyCol(3), keyCol(4), nameCol(4), `${D}[FiscalYear]`],
+      scope,
+      periods: windowPeriods(w),
+      where: drillWhere(drill),
+      acct: [{ col: 'AccountL3Key', keys: Object.values(EXPENSE_L3) }],
+      measures: [{ as: 'v', src: 'ledger' }],
+    }
   );
 
 /** GL accounts of one expense sub-category (Level 4 node) per year. */
 export const driverAccountsQuery = (scope: Scope, w: YearWindow, l4Key: string, drill?: DrillStep[]) =>
-  query(
-    [`${H}[RACCT]`, nameCol(5), `${D}[FiscalYear]`],
-    [windowFilter(w), ...scopeArgs(scope), ...drillArgs(drill), treatas([l4Key], keyCol(4))],
-    ['"v", [_act]']
+  asLedger(
+    query([`${H}[RACCT]`, nameCol(5), `${D}[FiscalYear]`], [windowFilter(w), ...scopeArgs(scope), ...drillArgs(drill), treatas([l4Key], keyCol(4))], ['"v", [_act]']),
+    {
+      groupBy: [`${H}[RACCT]`, nameCol(5), `${D}[FiscalYear]`],
+      scope,
+      periods: windowPeriods(w),
+      where: drillWhere(drill),
+      acct: [{ col: 'AccountL4Key', keys: [l4Key] }],
+      measures: [{ as: 'v', src: 'ledger' }],
+    }
   );
 
 export type { BaseKey };

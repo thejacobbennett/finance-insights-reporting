@@ -8,6 +8,8 @@
  */
 import { filterArgs, str, treatas, type Filters } from '@/services/financials/dax';
 import { STATEMENTS } from '@/services/financials/model';
+import { drillColumnKnown, drillMeasureKnown } from '@/services/staticEngine/drillRefs';
+import { tagged, type DrillColumn, type StaticRequest } from '@/services/staticEngine/requests';
 
 const F = 'FACT_SAP_PCA01';
 const GL = 'DIM_GLHier_Master';
@@ -69,6 +71,18 @@ export const targetArgs = (t: DrillTarget): string[] => [
   ...(t.column?.filters ?? []),
 ];
 
+/** A clicked column's filters (single-column TREATAS, as drillColumn writes them) read back for the static engine; undefined if any isn't one. */
+function columnFilters(t: DrillTarget): DrillColumn[] | undefined {
+  const out: DrillColumn[] = [];
+  for (const f of t.column?.filters ?? []) {
+    const m = /^TREATAS\(\{(.*)\}, ([^,]+)\)$/s.exec(f.trim());
+    if (!m || !drillColumnKnown(m[2])) return undefined;
+    const values = [...m[1].matchAll(/"((?:[^"]|"")*)"/g)].map((x) => x[1].replace(/""/g, '"'));
+    out.push({ ref: m[2].trim(), values });
+  }
+  return out;
+}
+
 /** Columns of the Actuals Detail table, in the report's order. `col` is the result column (bare name). */
 export const DOC_COLUMNS = [
   { ref: 'DIM_COMPANY[CompanyNameWithCode]', col: 'CompanyNameWithCode', label: 'Company' },
@@ -96,7 +110,7 @@ export const DOC_LIMIT = 5000;
  * "Actual Amt" + "YTD Actual Amt", or the period trend's drill-thru measure.
  */
 export const displayedValuesQuery = (view: string) =>
-  `EVALUATE SELECTCOLUMNS(FILTER(zParameter_IncomeStmt_ActDetailDisplay, zParameter_IncomeStmt_ActDetailDisplay[Value4] = ${str(view)}), "label", zParameter_IncomeStmt_ActDetailDisplay[Parameter], "fields", zParameter_IncomeStmt_ActDetailDisplay[_a Fields], "order", zParameter_IncomeStmt_ActDetailDisplay[_a Order]) ORDER BY [order]`;
+  tagged(`EVALUATE SELECTCOLUMNS(FILTER(zParameter_IncomeStmt_ActDetailDisplay, zParameter_IncomeStmt_ActDetailDisplay[Value4] = ${str(view)}), "label", zParameter_IncomeStmt_ActDetailDisplay[Parameter], "fields", zParameter_IncomeStmt_ActDetailDisplay[_a Fields], "order", zParameter_IncomeStmt_ActDetailDisplay[_a Order]) ORDER BY [order]`, { kind: 'drillValues', view });
 
 /** Used when the model's parameter has nothing for the view. */
 export const DEFAULT_VALUES = [
@@ -108,16 +122,32 @@ export const DEFAULT_VALUES = [
 export function documentsQuery(t: DrillTarget, values: { ref: string }[]): string {
   const cols = DOC_COLUMNS.map((c) => c.ref);
   const measures = values.map((v, i) => `"m${i}", ${v.ref}`);
-  return [
+  const request = documentsRequest(t, values);
+  const dax = [
     'EVALUATE',
     `TOPN(${DOC_LIMIT}, SUMMARIZECOLUMNS(`,
     '  ' + [...cols, ...targetArgs(t), `"items", COUNT(${F}[AccountingDocumentItem])`, ...measures].join(',\n  '),
     `), ABS([m0]), DESC)`,
   ].join('\n');
+  return request ? tagged(dax, request) : dax;
+}
+
+/** The static engine's request for documentsQuery, when it can answer it. */
+export function documentsRequest(t: DrillTarget, values: { ref: string }[]): StaticRequest | undefined {
+  const column = columnFilters(t);
+  if (!column || !values.length || !values.every((v) => drillMeasureKnown(v.ref))) return undefined;
+  return { kind: 'drillDocuments', f: t.filters, view: t.view, path: t.path, column, refs: values.map((v) => v.ref) };
+}
+
+/** The static engine's request for drillHeaderQuery, when it can answer it. */
+export function drillHeaderRequest(t: DrillTarget): StaticRequest | undefined {
+  const column = columnFilters(t);
+  return column ? { kind: 'drillHeader', f: t.filters, column } : undefined;
 }
 
 /** The report's header lines for the drill (company, profit center, period, currency, ledger, fiscal year variant). */
-export const drillHeaderQuery = (t: DrillTarget) => `
+export const drillHeaderQuery = (t: DrillTarget) => {
+  const dax = `
 EVALUATE
 SUMMARIZECOLUMNS(
   ${[...filterArgs(t.filters), ...(t.column?.filters ?? [])].join(',\n  ')},
@@ -128,6 +158,9 @@ SUMMARIZECOLUMNS(
   "ledger", [SelectedSourceLedger],
   "variant", [SelectedFiscalYearVariant]
 )`;
+  const request = drillHeaderRequest(t);
+  return request ? tagged(dax, request) : dax;
+};
 
 /** A document is unique within its company, fiscal year and ledger (document numbers repeat across companies). */
 export interface DocumentKey {
@@ -147,7 +180,7 @@ export function drillCurrency(f?: Filters): { key: 'lc' | 'gc'; label: string } 
 }
 
 /** Every line of one journal entry, balance-sheet lines included: no statement, period or slicer filters apply. */
-export const journalEntryQuery = (d: DocumentKey) => `
+export const journalEntryQuery = (d: DocumentKey) => tagged(`
 EVALUATE
 SUMMARIZECOLUMNS(
   ${F}[AccountingDocumentItem], ${F}[LedgerGLLineItem], ${F}[AccountingDocumentTypeName],
@@ -160,4 +193,4 @@ SUMMARIZECOLUMNS(
   "lc", [Amt (Company Code Currency)],
   "gc", [Amt (Global Currency)]
 )
-ORDER BY ${F}[AccountingDocumentItem]`;
+ORDER BY ${F}[AccountingDocumentItem]`, { kind: 'journalEntry', key: d });

@@ -14,7 +14,10 @@ import { Footnote, type View } from './shared';
 
 /** The profit measure by month against volume (with the fitted line), then per unit from one year to another and what moved it, member by member. */
 export function PerformanceView({ v }: { v: View }) {
-  const [period, setPeriod] = useState(`${Math.max(0, v.L - 2)}-${v.L}`);
+  const fallback = `${Math.max(0, v.L - 2)}-${v.L}`;
+  const [picked, setPeriod] = useState(fallback);
+  // An earlier As Of can have fewer years than the pair picked before it: fall back to the default pair then.
+  const period = picked.split('-').every((i) => Number(i) <= v.L) ? picked : fallback;
   const [a, b] = period.split('-').map(Number);
   return (
     <>

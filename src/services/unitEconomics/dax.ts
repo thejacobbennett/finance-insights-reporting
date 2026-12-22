@@ -6,9 +6,11 @@
  * Both queries group by profit center, so the app can divide each profit center's P&L by its own
  * volume and leave out profit centers that sold nothing (overheads, holding companies).
  */
-import { nodeFilter, windowFilter, type Scope } from '../analysis/dax';
+import { nodeAcct, nodeFilter, windowFilter, windowPeriods, type Scope } from '../analysis/dax';
 import { LINE, type YearWindow } from '../analysis/model';
 import { scopeArgs, str, treatas } from '../financials/dax';
+import type { LedgerMeasure } from '../staticEngine/ledgerSpec';
+import { tagged } from '../staticEngine/requests';
 
 import { COST_LINES, l4Keys, SEGMENT, UNITS } from './model';
 
@@ -39,6 +41,21 @@ const DEFINE = [
 const LINE_COLUMNS = ['"rev", [_rev]', ...COST_LINES.map((c) => `"${c.key}", [_${c.key}]`)];
 const VOLUME_COLUMNS = Object.values(UNITS).map((u) => `"${u.key}", SUM(${S}[${u.column}])`);
 
+/** The same measures for the static engine (staticEngine/ledgerSpec.ts). */
+const EXP = { col: 'AccountL3Key', keys: EXPENSE_L3 } as const;
+const LINE_MEASURES: LedgerMeasure[] = [
+  { as: 'rev', src: 'ledger', acct: [{ col: 'AccountL2Key', keys: ['1REVENUES'] }] },
+  ...COST_LINES.map((c): LedgerMeasure => {
+    if (c.rest) return { as: c.key, src: 'minus', base: '_exp', minus: COST_LINES.filter((x) => x.suffixes).map((x) => x.key) };
+    if (c.suffixes) return { as: c.key, src: 'ledger', acct: [EXP, { col: 'AccountL4Key', keys: l4Keys(c) }] };
+    if (c.analysis) return { as: c.key, src: 'ledger', acct: [nodeAcct(LINE[c.analysis].node!)] };
+    return { as: c.key, src: 'ledger', acct: [{ col: 'AccountL2Key', keys: ['1COSTS'] }] };
+  }),
+];
+/** [_exp]: the remainder line's base, returned under a name the page doesn't read. */
+const EXP_MEASURE: LedgerMeasure = { as: '_exp', src: 'ledger', acct: [EXP] };
+const VOLUME_MEASURES: LedgerMeasure[] = Object.values(UNITS).map((u) => ({ as: u.key, src: 'sales', col: u.column }));
+
 const segment = treatas([SEGMENT], 'DIM_COMPANY[Business Segment]');
 
 function query(groupBy: string[], filters: string[], columns: string[]): string {
@@ -52,7 +69,7 @@ function query(groupBy: string[], filters: string[], columns: string[]): string 
  * the page drills Company → Division → Rollup → Plant without another query.
  */
 export const annualQuery = (scope: Scope, w: YearWindow) =>
-  query(
+  tagged(query(
     [PC_COL, COMPANY_COL, DIVISION_COL, ROLLUP_COL, `${D}[FiscalYear]`],
     [windowFilter(w), segment, ...scopeArgs(scope)],
     [
@@ -65,7 +82,26 @@ export const annualQuery = (scope: Scope, w: YearWindow) =>
       `"sales", SUM(${S}[Total Sales No Freight Amt])`,
       `"mo", DISTINCTCOUNT(${S}[sales_Fiscal_Year_Period])`,
     ]
-  );
+  ), {
+    kind: 'ledger',
+    spec: {
+      groupBy: [PC_COL, COMPANY_COL, DIVISION_COL, ROLLUP_COL, `${D}[FiscalYear]`],
+      scope,
+      periods: windowPeriods(w),
+      segment: SEGMENT,
+      measures: [
+        EXP_MEASURE,
+        ...LINE_MEASURES,
+        { as: 'ga', src: 'ledger', acct: [{ col: 'AccountL3Key', keys: ['1GENADMIN'] }] },
+        ...VOLUME_MEASURES,
+        { as: 'inv', src: 'sales', col: 'Invoice Count' },
+        { as: 'sold', src: 'sales', col: 'Sold To Customer Count' },
+        { as: 'ship', src: 'sales', col: 'Ship To Customer Count' },
+        { as: 'sales', src: 'sales', col: 'Total Sales No Freight Amt' },
+        { as: 'mo', src: 'salesPeriods' },
+      ],
+    },
+  });
 
 /**
  * P&L lines and volume per fiscal period (001–012; period 013 holds year-end entries and no sales) for
@@ -74,9 +110,22 @@ export const annualQuery = (scope: Scope, w: YearWindow) =>
  */
 export function monthlyQuery(scope: Scope, years: number[], through: number, pcs: string[] | null): string {
   const periods = `FILTER(ALL(${D}[FiscalYear], ${D}[FiscalYearPeriod]), ${D}[FiscalYear] IN {${years.join(', ')}} && VALUE(RIGHT(${D}[FiscalYearPeriod], 3)) <= ${Math.min(through, 12)})`;
-  return query(
-    [...(pcs ? [PC_COL] : []), `${D}[FiscalYearPeriod]`],
-    [periods, segment, ...scopeArgs(scope), ...(pcs ? [`TREATAS({${pcs.map(str).join(', ')}}, ${PC_COL})`] : [])],
-    [...LINE_COLUMNS, ...VOLUME_COLUMNS, `"inv", SUM(${S}[Invoice Count])`]
+  return tagged(
+    query(
+      [...(pcs ? [PC_COL] : []), `${D}[FiscalYearPeriod]`],
+      [periods, segment, ...scopeArgs(scope), ...(pcs ? [`TREATAS({${pcs.map(str).join(', ')}}, ${PC_COL})`] : [])],
+      [...LINE_COLUMNS, ...VOLUME_COLUMNS, `"inv", SUM(${S}[Invoice Count])`]
+    ),
+    {
+      kind: 'ledger',
+      spec: {
+        groupBy: [...(pcs ? [PC_COL] : []), `${D}[FiscalYearPeriod]`],
+        scope,
+        periods: { years, through: Math.min(through, 12) },
+        segment: SEGMENT,
+        pcs: pcs ?? undefined,
+        measures: [EXP_MEASURE, ...LINE_MEASURES, ...VOLUME_MEASURES, { as: 'inv', src: 'sales', col: 'Invoice Count' }],
+      },
+    }
   );
 }

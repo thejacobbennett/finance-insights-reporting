@@ -7,6 +7,7 @@
  */
 import type { TimeDisplayed } from '@/services/financials/dashboards';
 import { filterArgs, treatas, type Filters } from '@/services/financials/dax';
+import { tagged } from '@/services/staticEngine/requests';
 
 const D = 'DATE_FISCALPERIOD';
 const TRENDS = 'DATE_FISCALPERIOD_TRENDS';
@@ -112,13 +113,13 @@ export const SUMMARY_METRICS: SummaryMetric[] = [
  * each metric's actual and its Report View comparison (plan or prior year) for the Value Displayed window.
  */
 export function summaryMatrixQuery(f: Filters, t: TimeDisplayed, compare: Compare, depth: number | null, under: string[] = []): string {
-  return summarize([
+  return tagged(summarize([
     ...(depth === null ? [] : SUMMARY_LEVELS.slice(0, depth + 1)),
     ...under.map((v, i) => treatas([v], SUMMARY_LEVELS[i])),
     ...filterArgs(f),
     timeArg(t),
     ...SUMMARY_METRICS.flatMap((m, i) => [`"a${i}", ${m.act}`, `"c${i}", ${compare === 'Plan' ? m.plan(t) : m.prior(t)}`]),
-  ]);
+  ]), { kind: 'summaryMatrix', f, t, compare, depth, under });
 }
 
 /** A matrix row picked for the chart: Segment, then Company Group, Company, Profit Center. */
@@ -128,8 +129,9 @@ export const rowArgs = (path: string[]) => path.map((v, i) => treatas([v], SUMMA
  * The trend chart: one metric by fiscal period of the As Of year — the month's actual (blank after the As Of
  * period), plan, 3-year average and prior year. The page joins actual and plan into the bars and runs the totals.
  */
-export const summaryTrendQuery = (f: Filters, m: SummaryMetric, extra: string[]) =>
-  summarize(
+/** `row`: the matrix row `extra` filters to (its rowArgs), which the static engine reads instead of the DAX. */
+export const summaryTrendQuery = (f: Filters, m: SummaryMetric, extra: string[], row: string[] = []) =>
+  (extra.length === row.length ? (dax: string) => tagged(dax, { kind: 'summaryTrend', f, metric: m.label, row }) : (dax: string) => dax)(summarize(
     [
       `${TRENDS}[PeriodNum]`,
       ...filterArgs(f),
@@ -140,20 +142,20 @@ export const summaryTrendQuery = (f: Filters, m: SummaryMetric, extra: string[])
       `"py", ${m.trend.py}`,
     ],
     `${TRENDS}[PeriodNum]`
-  );
+  ));
 
 /**
  * The page heading: the As Of fiscal year and period, its calendar month (for the "Calendar Dates" line) and the
  * business segments in the company selection (the title's prefix, e.g. "ISL").
  */
 export const summaryHeaderQuery = (f: Filters) =>
-  summarize([
+  tagged(summarize([
     ...filterArgs(f),
     `"fy", MAX(${D}[FiscalYear])`,
     `"p", MAX(${D}[PeriodNum])`,
     `"month", MAX(${D}[MonthStartDate_Calendar])`,
     `"segments", CONCATENATEX(FILTER(VALUES(DIM_COMPANY[Business Segment]), NOT ISBLANK(DIM_COMPANY[Business Segment])), DIM_COMPANY[Business Segment], "|")`,
-  ]);
+  ]), { kind: 'summaryHeader', f });
 
 /** "ISL " when the company selection sits in one business segment (the report's title prefix), else nothing. */
 export function segmentPrefix(segments: unknown): string {

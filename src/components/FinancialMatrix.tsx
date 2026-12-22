@@ -39,7 +39,7 @@ import {
   type MatrixColumns,
 } from '@/services/financials/dax';
 import { STATEMENTS, type StatementKey } from '@/services/financials/model';
-import { runDax, type DaxRow } from '@/services/financials/runDax';
+import { resultKey, runDax, type DaxRow } from '@/services/financials/runDax';
 import { canDrill } from '@/services/drill/dax';
 
 interface MatrixRow {
@@ -183,21 +183,22 @@ export function FinancialMatrix({ statement, view, columns, filters, hideZeroRow
       const base = { key: statement, view, under, depth, cols: columns, filters };
       const d1 = columns.dimension;
       const d2 = columns.dimension2;
-      const variants: { dims: string[]; extraFilters?: string[]; colKey: (r: DaxRow) => string }[] = [];
+      const variants: { dims: string[]; extraFilters?: string[]; expanded?: string[]; colKey: (r: DaxRow) => string }[] = [];
       if (!d1) variants.push({ dims: [], colKey: () => '' });
       else {
-        variants.push({ dims: [d1], colKey: (r) => String(r[bare(d1)]) });
+        variants.push({ dims: [d1], colKey: (r) => String(r[resultKey(d1)]) });
         if (def.columnTotals) variants.push({ dims: [], colKey: () => TOTAL });
         if (d2 && expandedCols.size)
           variants.push({
             dims: [d1, d2],
             extraFilters: [treatas([...expandedCols], d1)],
-            colKey: (r) => `${r[bare(d1)]}${SUB}${r[bare(d2)]}`,
+            expanded: [...expandedCols],
+            colKey: (r) => `${r[resultKey(d1)]}${SUB}${r[resultKey(d2)]}`,
           });
       }
       try {
         const [results, members] = await Promise.all([
-          Promise.all(variants.map((v) => runDax(matrixQuery({ ...base, dims: v.dims, extraFilters: v.extraFilters })))),
+          Promise.all(variants.map((v) => runDax(matrixQuery({ ...base, dims: v.dims, extraFilters: v.extraFilters, expanded: v.expanded })))),
           depth === 0 && def.levels[0].depth === undefined ? runDax(rootMembersQuery(statement)) : null,
         ]);
         if (gen !== generation.current) return;
@@ -302,7 +303,7 @@ export function FinancialMatrix({ statement, view, columns, filters, hideZeroRow
     if (statement !== 'bs' || !columns.measures.length) return;
     let live = true;
     const d1 = columns.dimension;
-    const colKey = (r: DaxRow) => (d1 ? String(r[bare(d1)]) : '');
+    const colKey = (r: DaxRow) => (d1 ? String(r[resultKey(d1)]) : '');
     runDax(sideTotalsQuery({ view, cols: columns, filters, dims: d1 ? [d1] : [] })).then(
       (rows) => {
         if (!live) return;

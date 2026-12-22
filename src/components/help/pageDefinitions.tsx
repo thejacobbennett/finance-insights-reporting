@@ -44,9 +44,9 @@ const SLICERS: HelpSectionDef = {
       </>,
     ],
     [
-      'Profit center L2 › L3 › PC',
+      'Profit Center Group › Profit Center',
       <>
-        <Ref>DIM_SAP_HIERARCHY_PCDEMO</Ref> ProfitCenterL2 › ProfitCenterL3 › ProfitCenter, listing only profit centers of the
+        <Ref>DIM_SAP_HIERARCHY_PCDEMO</Ref> ProfitCenterL2 (Profit Center Group) › ProfitCenter, listing only profit centers of the
         selected companies.
       </>,
     ],

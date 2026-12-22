@@ -112,7 +112,7 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
   // Profit centers picked without a company filter: highlight the companies they post to. (Picking
   // companies still narrows the profit center list instead, and clears the profit center selection.)
   const pcFilter = companyFiltered(filters) ? null : profitCenterArg(filters);
-  const pcCompanies = useDax(asOfKey && pcFilter ? companyListQuery(asOfKey, pcFilter) : null);
+  const pcCompanies = useDax(asOfKey && pcFilter ? companyListQuery(asOfKey, pcFilter, filters) : null);
   // The lists wait for the As Of period: while it resolves they count as loading, and if it (or the list itself)
   // fails they say so with a Retry instead of showing an empty "Select all".
   const waitingForPeriod = !asOfKey && (periods.loading || !periodRows);
@@ -142,7 +142,7 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
   const pcTree = useMemo(
     () =>
       buildTree(
-        (pcs.rows ?? []).map((r) => [String(r.ProfitCenterL2), String(r.ProfitCenterL3), String(r.ProfitCenter)])
+        (pcs.rows ?? []).map((r) => [String(r.ProfitCenterL2), String(r.ProfitCenter)])
       ),
     [pcs.rows]
   );
@@ -160,10 +160,9 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
     },
     [companyTree]
   );
-  const preselectedFor = useRef<number | null>(null);
   useEffect(() => {
-    if (!PRESELECT_ALL || !companyTree.length || preselectedFor.current === resetKey) return;
-    preselectedFor.current = resetKey;
+    if (!PRESELECT_ALL || !companyTree.length || preselectedFor === resetKey) return;
+    preselectedFor = resetKey;
     if (filters.companies.length || filters.profitCenters.length) return;
     const all = companyTree.flatMap((n) => n.leaves);
     setFilters({ companies: all, companyScope: companyScopeOf(all) });
@@ -282,7 +281,7 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
           relatedHint="Has postings under the selected profit centers"
         />
         <TreeSlicer
-          title="Profit Center L2 › L3 › PC"
+          title="Profit Center Group › Profit Center"
           searchLabel="Search profit centers"
           tree={pcTree}
           selected={filters.profitCenters}
@@ -343,6 +342,12 @@ function Chevron({ dir }: { dir: 'left' | 'right' }) {
   );
 }
 
+/**
+ * The Reset (resetKey) the static build last preselected every company for. Module-level, not a ref: clearing the
+ * selection can remount the panel (pages swap in their "pick a company" notice), and a ref would reset with it and
+ * preselect again, so "Select all" could never clear.
+ */
+let preselectedFor: number | null = null;
 /** Session-wide panel state, so every page opens the panel the way the last one left it. */
 let sessionAutoMin = 0;
 let sessionScroll = 0;

@@ -59,7 +59,12 @@ export interface FinancialWindow {
  * closes, balance sheets at all four balance dates, and the derived cash flow.
  * `extraLabels` adds balance dates (e.g. month-ends for a trend).
  */
-export function useFinancialWindow(extraLabels?: (rows: PeriodRow[], asOf: string) => string[]): FinancialWindow {
+export function useFinancialWindow(
+  extraLabels?: (rows: PeriodRow[], asOf: string) => string[],
+  /** `periodsOnly`: just the period list, window and header (no P&L or balance sheet queries), for pages that need only those. */
+  opts?: { periodsOnly?: boolean }
+): FinancialWindow {
+  const full = !opts?.periodsOnly;
   const { filters, time } = useReport();
   const header = useDax(headerQuery(filters));
   const periodRows = useDax(periodListQuery());
@@ -72,10 +77,10 @@ export function useFinancialWindow(extraLabels?: (rows: PeriodRow[], asOf: strin
   const labels = useMemo(() => (win ? [...new Set([...win.labels, ...extra])] : []), [win, extra]);
 
   const closes = win ? [win.cur.close, ...(win.py.close ? [win.py.close] : [])] : [];
-  const pnl = useDax(win ? scorecardPnlQuery(filters, closes, time) : null);
-  const bsLines = useDax(labels.length ? scorecardBsLinesQuery(filters, labels) : null);
-  const bsKpi = useDax(labels.length ? scorecardBsKpiQuery(filters, labels) : null);
-  const sides = useDax(bsSidesQuery());
+  const pnl = useDax(full && win ? scorecardPnlQuery(filters, closes, time) : null);
+  const bsLines = useDax(full && labels.length ? scorecardBsLinesQuery(filters, labels) : null);
+  const bsKpi = useDax(full && labels.length ? scorecardBsKpiQuery(filters, labels) : null);
+  const sides = useDax(full ? bsSidesQuery() : null);
   const sideOf = useMemo(
     () => new Map((sides.rows ?? []).map((r) => [String(r.FinStmtLevel3 ?? ''), String(r.FinStmtLevel2 ?? '')])),
     [sides.rows]

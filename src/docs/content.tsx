@@ -50,7 +50,7 @@ export const DOCS: DocEntry[] = [
               to search. A year-end choice such as <i>2026012</i> is the full year including period 013 (year-end adjustments).
             </li>
             <li>
-              <B>Segment › Group › Co.</B> and <B>Profit Center L2 › L3 › PC</B> — what the report covers. Search, select several (Ctrl/⌘-click) or Select all.
+              <B>Segment › Group › Co.</B> and <B>Profit Center Group › Profit Center</B> — what the report covers. Search, select several (Ctrl/⌘-click) or Select all.
               Only companies and profit centers with actual GL postings in the As Of fiscal year to date are listed. An <B>Open</B> tag marks a company whose As
               Of month (at year-end: its period 013 adjustments) isn’t closed yet; hover a company for its last closed period, or a company group or segment
               for the period all its companies share. Choosing companies narrows the profit center list; choosing profit centers instead (with no

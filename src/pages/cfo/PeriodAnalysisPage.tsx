@@ -58,7 +58,8 @@ const COLUMNS: MatrixColumns = {
  */
 function Content() {
   const { filters, hideZeroRows } = useReport();
-  const w = useFinancialWindow();
+  // Only the window and header: the matrix asks for its own figures.
+  const w = useFinancialWindow(undefined, { periodsOnly: true });
   const close = w.win?.cur.close;
   const r = w.rows.find((x) => x.label === close);
   const year = r ? Math.floor(r.key / 1000) : undefined;

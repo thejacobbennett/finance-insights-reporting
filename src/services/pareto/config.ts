@@ -15,11 +15,13 @@
  * Amounts are ranked when positive; negative ones (e.g. a loss-making unit's EBITDA) are left out and noted.
  */
 import { available, profile, salesModelName } from '@/profile';
-import { nodeFilter } from '@/services/analysis/dax';
+import { nodeAcct, nodeFilter } from '@/services/analysis/dax';
 import { LINE, type BaseKey } from '@/services/analysis/model';
 import { nonPeriodArgs, scopeArgs, str, treatas, type Filters } from '@/services/financials/dax';
 import type { TimeDisplayed } from '@/services/financials/dashboards';
 import type { DaxModel } from '@/services/financials/runDax';
+import { flowTerms, type AcctFilter, type LedgerSpec } from '@/services/staticEngine/ledgerSpec';
+import { tagged } from '@/services/staticEngine/requests';
 
 export type ParetoKind = 'flow' | 'balance' | 'change' | 'volume' | 'ledger' | 'cash-line' | 'sales';
 
@@ -54,13 +56,15 @@ export interface ParetoMeasure {
   dims?: string[];
   /** Account filters (an account grouping), as SUMMARIZECOLUMNS filter arguments. */
   filters?: string[];
+  /** The same filters for the static engine (staticEngine/ledgerSpec.ts); without them a filtered query replays fixtures. */
+  acct?: AcctFilter[];
   /** The grouping's natural sign may be negative (costs, contra accounts): rank it the way its total points. */
   autoSign?: boolean;
   /**
    * The account grouping behind the measure, used when it is ranked by an account field (GL account, account
    * level): the amount comes from `expr` filtered to the grouping, ranked the way its total points.
    */
-  byAccount?: { kind: 'ledger' | 'balance'; expr: string; filters: string[] };
+  byAccount?: { kind: 'ledger' | 'balance'; expr: string; filters: string[]; acct?: AcctFilter[] };
   /** One sentence on what to do with the result. */
   action: string;
   help: string;
@@ -90,8 +94,7 @@ const ORG: ParetoDim[] = [
   { key: 'segment', label: 'Segment', column: 'DIM_COMPANY[Business Segment]', noun: 'segments' },
   { key: 'group', label: 'Company Group', column: 'DIM_COMPANY[CompanyGroup]', noun: 'company groups' },
   { key: 'company', label: 'Company', column: 'DIM_COMPANY[CompanyNameWithCode]', noun: 'companies' },
-  { key: 'pcl2', label: 'Profit Center L2', column: `${PC}[ProfitCenterL2]`, noun: 'profit center L2s' },
-  { key: 'pcl3', label: 'Profit Center L3', column: `${PC}[ProfitCenterL3]`, noun: 'profit center L3s' },
+  { key: 'pcl2', label: 'Profit Center Group', column: `${PC}[ProfitCenterL2]`, noun: 'profit center groups' },
   { key: 'pc', label: 'Profit Center', column: `${PC}[ProfitCenter]`, noun: 'profit centers' },
 ];
 /** Income-statement account fields (the account hierarchy behind P&L / Expense Analysis, down to GL account). */
@@ -118,15 +121,17 @@ const LEDGER = '-SUM(FACT_SAP_PCA01[ACTUAL])';
 const LEDGER_HELP = 'Summed from the ledger (FACT_SAP_PCA01, actuals) over the Time Displayed window, for the account node the P&L Analysis uses for this line.';
 /** A P&L Analysis line's account node, as a grouping filter. */
 const lineFilter = (k: BaseKey) => [nodeFilter(LINE[k].node!)];
-const ledgerGrouping = (filters: string[]) => ({ kind: 'ledger' as const, expr: LEDGER, filters });
+const lineAcct = (k: BaseKey) => [nodeAcct(LINE[k].node!)];
+const ledgerGrouping = (filters: string[], acct?: AcctFilter[]) => ({ kind: 'ledger' as const, expr: LEDGER, filters, acct });
 /** An account grouping with no model measure of its own: ranked from the ledger by any organisation or account field. */
-const ledgerMeasure = (key: string, group: string, label: string, filters: string[], noun: string, action: string): ParetoMeasure => ({
+const ledgerMeasure = (key: string, group: string, label: string, filters: string[], noun: string, action: string, acct?: AcctFilter[]): ParetoMeasure => ({
   key: `acct:${key}`,
   group,
   label,
   kind: 'ledger',
   expr: LEDGER,
   filters,
+  acct,
   autoSign: true,
   noun,
   format: 'money',
@@ -164,8 +169,7 @@ const SHIP = 'DIM_ShipToCustomer';
 const SALES_PERIOD = 'FACT_Sales_Order[sales_Fiscal_Year_Period]';
 const ALL_SALES_DIMS: ParetoDim[] = [
   { key: 'company', label: 'Company', column: 'DIM_Company[CompanyNameWithCode]', noun: 'companies' },
-  { key: 'pcl2', label: 'Profit Center L2', column: `${SPC}[ProfitCenterL2]`, noun: 'profit center L2s' },
-  { key: 'pcl3', label: 'Profit Center L3', column: `${SPC}[ProfitCenterL3]`, noun: 'profit center L3s' },
+  { key: 'pcl2', label: 'Profit Center Group', column: `${SPC}[ProfitCenterL2]`, noun: 'profit center groups' },
   { key: 'pc', label: 'Profit Center', column: `${SPC}[RPRCTR]`, labelColumn: [`${SPC}[ProfitCenterL6]`, `${SPC}[ProfitCenterL5]`, `${SPC}[ProfitCenterL4]`], noun: 'profit centers' },
   { key: 'soldTo', label: 'Customer (Sold-To)', column: 'DIM_SoldToCustomer[cust_Code]', labelColumn: 'DIM_SoldToCustomer[cust_Name]', noun: 'customers' },
   { key: 'shipTo', label: 'Ship-To', column: `${SHIP}[cust_Code]`, labelColumn: `${SHIP}[cust_Name]`, noun: 'ship-to locations' },
@@ -224,21 +228,21 @@ export const PARETO_SECTIONS: Record<ParetoSection['key'], ParetoSection> = {
     dims: [...ORG, ...IS_ACCOUNTS],
     only: IS_ACCOUNTS.map((d) => d.key),
     measures: [
-      { key: 'rev', group: 'Results', label: 'Revenue', kind: 'flow', expr: '[Act Revenue SelectedTime]', dims: isAll, byAccount: ledgerGrouping(lineFilter('rev')), noun: 'revenue', format: 'money', action: 'Protect the top contributors first (pricing, volume, service); the long tail moves revenue little.', help: '[Act Revenue SelectedTime]' },
+      { key: 'rev', group: 'Results', label: 'Revenue', kind: 'flow', expr: '[Act Revenue SelectedTime]', dims: isAll, byAccount: ledgerGrouping(lineFilter('rev'), lineAcct('rev')), noun: 'revenue', format: 'money', action: 'Protect the top contributors first (pricing, volume, service); the long tail moves revenue little.', help: '[Act Revenue SelectedTime]' },
       { key: 'gp', group: 'Results', label: 'Gross Profit', kind: 'flow', expr: '[Act Gross Profit SelectedTime]', noun: 'gross profit', format: 'money', action: 'Margin work pays off most at the top few; units with negative gross profit are left out and noted.', help: '[Act Gross Profit SelectedTime]' },
       { key: 'ebitda', group: 'Results', label: 'EBITDA', kind: 'flow', expr: '[Act EBITDA SelectedTime]', noun: 'EBITDA', format: 'money', action: 'The earnings base rests on the top few; units with negative EBITDA are left out and noted.', help: '[Act EBITDA SelectedTime]' },
       { key: 'oi', group: 'Results', label: 'Operating Income', kind: 'flow', expr: '[Act Operating Income SelectedTime]', noun: 'operating income', format: 'money', action: 'Operating income rests on the top few; units with an operating loss are left out and noted.', help: '[Act Operating Income SelectedTime]' },
       { key: 'ni', group: 'Results', label: 'Net Income', kind: 'flow', expr: '[Act Net Income SelectedTime]', noun: 'net income', format: 'money', action: 'Profit rests on the top few; loss-making units are left out and noted.', help: '[Act Net Income SelectedTime]' },
-      { key: 'exp', group: 'Costs', label: 'Expenses (before taxes & interest)', kind: 'flow', expr: '[Act Expenses Before Taxes & Interest SelectedTime]', noun: 'expenses', format: 'money', dims: isAll, byAccount: ledgerGrouping([treatas(['Expenses'], `${IS}[FinStmtLevel2]`)]), action: 'Focus cost work on the top items: a small cut there outweighs eliminating the long tail.', help: '[Act Expenses Before Taxes & Interest SelectedTime]: operating, marketing, G&A and D&A.' },
-      { key: 'opex', group: 'Costs', label: 'Operating Expense', kind: 'flow', expr: '[Act Operating Expense SelectedTime]', noun: 'operating expense', format: 'money', dims: isAll, byAccount: ledgerGrouping(lineFilter('opex')), action: 'Focus cost work on the top items: a small cut there outweighs eliminating the long tail.', help: '[Act Operating Expense SelectedTime]' },
-      ledgerMeasure('mkt', 'Costs', 'Marketing Expenses', lineFilter('mkt'), 'marketing expenses', COST_ACTION),
-      ledgerMeasure('ga', 'Costs', 'General & Administrative', lineFilter('ga'), 'general & administrative expenses', COST_ACTION),
-      ledgerMeasure('da', 'Costs', 'Depreciation & Amortization', lineFilter('da'), 'depreciation & amortization', 'The asset base behind the top few drives most of the charge.'),
-      ledgerMeasure('opexAll', 'Costs', 'All Operating Expenses (operating + marketing + G&A)', [treatas(['1OPERATING', '1MARKETING', '1GENADMIN'], `${IS}[AccountL3Key]`)], 'operating expenses', COST_ACTION),
-      { key: 'cogs', group: 'Costs', label: 'Cost of Sales', kind: 'flow', expr: '[Act COGS SelectedTime]', dims: isAll, byAccount: ledgerGrouping(lineFilter('cogs')), noun: 'cost of sales', format: 'money', action: 'Purchasing and freight work pays off most at the top few.', help: '[Act COGS SelectedTime]' },
-      ledgerMeasure('other', 'Other Income & Taxes', 'Other Income (Expense)', lineFilter('other'), 'other income (expense)', 'A few items usually explain most of other income; check they are recurring.'),
-      ledgerMeasure('int', 'Other Income & Taxes', 'Interest & Financing', lineFilter('int'), 'interest & financing costs', 'Refinancing and repayment at the top few move interest most.'),
-      ledgerMeasure('tax', 'Other Income & Taxes', 'Provision for Income Taxes', lineFilter('tax'), 'income taxes', 'Tax planning reaches most of the charge through the top few.'),
+      { key: 'exp', group: 'Costs', label: 'Expenses (before taxes & interest)', kind: 'flow', expr: '[Act Expenses Before Taxes & Interest SelectedTime]', noun: 'expenses', format: 'money', dims: isAll, byAccount: ledgerGrouping([treatas(['Expenses'], `${IS}[FinStmtLevel2]`)], [{ col: 'FinStmtLevel2', keys: ['Expenses'] }]), action: 'Focus cost work on the top items: a small cut there outweighs eliminating the long tail.', help: '[Act Expenses Before Taxes & Interest SelectedTime]: operating, marketing, G&A and D&A.' },
+      { key: 'opex', group: 'Costs', label: 'Operating Expense', kind: 'flow', expr: '[Act Operating Expense SelectedTime]', noun: 'operating expense', format: 'money', dims: isAll, byAccount: ledgerGrouping(lineFilter('opex'), lineAcct('opex')), action: 'Focus cost work on the top items: a small cut there outweighs eliminating the long tail.', help: '[Act Operating Expense SelectedTime]' },
+      ledgerMeasure('mkt', 'Costs', 'Marketing Expenses', lineFilter('mkt'), 'marketing expenses', COST_ACTION, lineAcct('mkt')),
+      ledgerMeasure('ga', 'Costs', 'General & Administrative', lineFilter('ga'), 'general & administrative expenses', COST_ACTION, lineAcct('ga')),
+      ledgerMeasure('da', 'Costs', 'Depreciation & Amortization', lineFilter('da'), 'depreciation & amortization', 'The asset base behind the top few drives most of the charge.', lineAcct('da')),
+      ledgerMeasure('opexAll', 'Costs', 'All Operating Expenses (operating + marketing + G&A)', [treatas(['1OPERATING', '1MARKETING', '1GENADMIN'], `${IS}[AccountL3Key]`)], 'operating expenses', COST_ACTION, [{ col: 'AccountL3Key', keys: ['1OPERATING', '1MARKETING', '1GENADMIN'] }]),
+      { key: 'cogs', group: 'Costs', label: 'Cost of Sales', kind: 'flow', expr: '[Act COGS SelectedTime]', dims: isAll, byAccount: ledgerGrouping(lineFilter('cogs'), lineAcct('cogs')), noun: 'cost of sales', format: 'money', action: 'Purchasing and freight work pays off most at the top few.', help: '[Act COGS SelectedTime]' },
+      ledgerMeasure('other', 'Other Income & Taxes', 'Other Income (Expense)', lineFilter('other'), 'other income (expense)', 'A few items usually explain most of other income; check they are recurring.', lineAcct('other')),
+      ledgerMeasure('int', 'Other Income & Taxes', 'Interest & Financing', lineFilter('int'), 'interest & financing costs', 'Refinancing and repayment at the top few move interest most.', lineAcct('int')),
+      ledgerMeasure('tax', 'Other Income & Taxes', 'Provision for Income Taxes', lineFilter('tax'), 'income taxes', 'Tax planning reaches most of the charge through the top few.', lineAcct('tax')),
       { key: 'vEbitdaB', group: 'Variances (unfavourable only)', label: 'EBITDA short of budget', kind: 'flow', expr: '[Bgt EBITDA SelectedTime] - [Act EBITDA SelectedTime]', noun: 'EBITDA shortfall to budget', format: 'money', action: 'Lead the commentary with the top drivers; explaining the rest line by line takes time without changing the story.', help: '[Bgt EBITDA SelectedTime] − [Act EBITDA SelectedTime]; units ahead of budget are left out.' },
       { key: 'vEbitdaP', group: 'Variances (unfavourable only)', label: 'EBITDA short of plan', kind: 'flow', expr: '[Pln EBITDA SelectedTime] - [Act EBITDA SelectedTime]', noun: 'EBITDA shortfall to plan', format: 'money', action: 'Lead the commentary with the top drivers; explaining the rest line by line takes time without changing the story.', help: '[Pln EBITDA SelectedTime] − [Act EBITDA SelectedTime]; units ahead of plan are left out.' },
       { key: 'vRevB', group: 'Variances (unfavourable only)', label: 'Revenue short of budget', kind: 'flow', expr: '[Bgt Revenue SelectedTime] - [Act Revenue SelectedTime]', noun: 'revenue shortfall to budget', format: 'money', action: 'Start the volume and price review with the top few.', help: '[Bgt Revenue SelectedTime] − [Act Revenue SelectedTime]; units ahead of budget are left out.' },
@@ -331,8 +335,8 @@ export const PARETO_SECTIONS: Record<ParetoSection['key'], ParetoSection> = {
 /** The measure as ranked by `d`: its account grouping (`byAccount`) for an account field, else itself. */
 export function rankedAs(section: ParetoSection, m: ParetoMeasure, d: ParetoDim): ParetoMeasure {
   if (!m.byAccount || !section.only?.includes(d.key)) return m;
-  const { kind, expr, filters } = m.byAccount;
-  return { ...m, kind, expr, filters, autoSign: true, help: kind === 'ledger' ? LEDGER_HELP : `${expr} at the As Of period, for the grouping.` };
+  const { kind, expr, filters, acct } = m.byAccount;
+  return { ...m, kind, expr, filters, acct, autoSign: true, help: kind === 'ledger' ? LEDGER_HELP : `${expr} at the As Of period, for the grouping.` };
 }
 
 /** The dimensions a measure can be ranked by. */
@@ -354,12 +358,19 @@ export function paretoQuery(
 ): string | null {
   const scope = m.kind === 'sales' ? salesScopeArgs(f) : nonPeriodArgs(f);
   const base = [d.column, ...labelColumns(d), ...scope, ...extra, ...(m.filters ?? [])];
+  // The static engine reads the volume segment as its only extra filter (Unit Economics' SEG).
+  const segment = extra.length === 0 ? undefined : extra.length === 1 && extra[0] === PCR_FILTER ? 'SEG' : null;
   switch (m.kind) {
     case 'sales':
       if (!ctx.window) return null;
       return summarize([...base, `FILTER(ALL(${SALES_PERIOD}), ${SALES_PERIOD} > ${ctx.window.openKey} && ${SALES_PERIOD} <= ${ctx.window.closeKey})`, `"v", ${m.expr}`]);
-    case 'flow':
-      return summarize([...base, treatas([ctx.label], PERIOD), treatas([ctx.time], 'zHelper_TimeSelection[Description2]'), `"v", ${m.expr}`]);
+    case 'flow': {
+      const dax = summarize([...base, treatas([ctx.label], PERIOD), treatas([ctx.time], 'zHelper_TimeSelection[Description2]'), `"v", ${m.expr}`]);
+      const terms = flowTerms(m.expr);
+      return terms && segment !== null && !m.filters?.length && !labelColumns(d).length && FLOW_DIMS.has(d.column)
+        ? tagged(dax, { kind: 'paretoFlow', f, label: ctx.label, time: ctx.time, dims: [d.column], segment, terms })
+        : dax;
+    }
     case 'balance':
     case 'change':
       return summarize([...base, treatas([ctx.label], PERIOD), `"v", ${m.expr}`]);
@@ -367,11 +378,33 @@ export function paretoQuery(
     case 'ledger': {
       if (!ctx.window) return null;
       const p = 'DATE_FISCALPERIOD[FiscalYearPeriod]';
-      return summarize([...base, `FILTER(ALL(${p}), VALUE(${p}) > ${ctx.window.openKey} && VALUE(${p}) <= ${ctx.window.closeKey})`, `"v", ${m.expr}`]);
+      const dax = summarize([...base, `FILTER(ALL(${p}), VALUE(${p}) > ${ctx.window.openKey} && VALUE(${p}) <= ${ctx.window.closeKey})`, `"v", ${m.expr}`]);
+      const spec = ledgerSpec(m, d, f, segment, ctx.window);
+      return spec ? tagged(dax, { kind: 'ledger', spec }) : dax;
     }
     default:
       return null;
   }
+}
+
+const PCR_FILTER = treatas(['SEG'], 'DIM_COMPANY[Business Segment]');
+/** Fields the static engine ranks a flow measure by (organisation, account level 4; no description columns). */
+const FLOW_DIMS = new Set([...ORG.map((x) => x.column), `${PC}[ProfitCenterL3]`, `${PC}[ProfitCenterL4]`, `${IS}[AccountL4]`]);
+
+/** A volume or ledger measure as the static engine's ledger query, when it can read it (else undefined: fixtures). */
+function ledgerSpec(m: ParetoMeasure, d: ParetoDim, f: Filters, segment: string | null | undefined, w: { openKey: number; closeKey: number }): LedgerSpec | undefined {
+  if (segment === null || (m.filters?.length && !m.acct)) return undefined;
+  const sales = /^SUM\(FACT_SALES_ORDER_SUMMARY\[(.+)\]\)$/.exec(m.expr);
+  if (m.kind === 'volume' && !sales) return undefined;
+  if (m.kind === 'ledger' && m.expr !== LEDGER) return undefined;
+  return {
+    groupBy: [d.column, ...labelColumns(d)],
+    scope: f,
+    periods: { open: w.openKey, close: w.closeKey },
+    segment,
+    acct: m.acct,
+    measures: [sales ? { as: 'v', src: 'sales', col: sales[1] } : { as: 'v', src: 'ledger' }],
+  };
 }
 
 /** A query row's item name: the dimension's column (bare name in results). */

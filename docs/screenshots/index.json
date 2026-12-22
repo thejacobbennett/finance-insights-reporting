@@ -50,8 +50,23 @@
     "title": "Finance Demo"
   },
   {
+    "route": "/analysis/unit-economics/performance",
+    "file": "analysis-unit-economics-performance.png",
+    "title": "Finance Demo"
+  },
+  {
     "route": "/analysis/unit-economics/cost-to-serve",
     "file": "analysis-unit-economics-cost-to-serve.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/analysis/unit-economics/kpis",
+    "file": "analysis-unit-economics-kpis.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/analysis/unit-economics/scorecard",
+    "file": "analysis-unit-economics-scorecard.png",
     "title": "Finance Demo"
   },
   {
@@ -62,6 +77,16 @@
   {
     "route": "/analysis/unit-economics/opportunity",
     "file": "analysis-unit-economics-opportunity.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/analysis/unit-economics/findings",
+    "file": "analysis-unit-economics-findings.png",
+    "title": "Finance Demo"
+  },
+  {
+    "route": "/analysis/unit-economics/pareto",
+    "file": "analysis-unit-economics-pareto.png",
     "title": "Finance Demo"
   },
   {
@@ -97,11 +122,6 @@
   {
     "route": "/sales/pareto",
     "file": "sales-pareto.png",
-    "title": "Finance Demo"
-  },
-  {
-    "route": "/explore",
-    "file": "explore.png",
     "title": "Finance Demo"
   }
 ]

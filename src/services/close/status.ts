@@ -5,9 +5,10 @@
  * both is reported as mixed. Rows with no flag (budget / plan only) don't count.
  */
 import type { DaxRow } from '@/services/financials/runDax';
+import { tagged } from '@/services/staticEngine/requests';
 
 /** Each company's flag range at `key` (FISCPER, e.g. 2027003) and its last closed period. */
-export const closeStatusQuery = (key: number) => `
+export const closeStatusQuery = (key: number) => tagged(`
 EVALUATE
 SUMMARIZECOLUMNS(
   DIM_COMPANY[Business Segment], DIM_COMPANY[CompanyGroup], DIM_COMPANY[COMPANY_CODE], DIM_COMPANY[COMPANY_NAME], DIM_COMPANY[CompanyNameWithCode],
@@ -15,7 +16,7 @@ SUMMARIZECOLUMNS(
   "maxF", CALCULATE(MAX(FACT_SAP_PCA01[Closed Flag]), FACT_SAP_PCA01[FISCPER] = ${Math.round(key)}, FACT_SAP_PCA01[Closed Flag] IN {"0", "1"}),
   "lastClosed", CALCULATE(MAX(FACT_SAP_PCA01[FISCPER]), FACT_SAP_PCA01[Closed Flag] = "1")
 )
-ORDER BY DIM_COMPANY[COMPANY_CODE]`;
+ORDER BY DIM_COMPANY[COMPANY_CODE]`, { kind: 'closeStatus', key });
 
 /** Each company's flag range in each of the given periods (FISCPER), for the close strip. */
 export const closeStripQuery = (keys: number[]) => `

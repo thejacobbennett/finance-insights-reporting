@@ -9,8 +9,8 @@
  * - reporting: everything except Planning.
  * - planning:  Planning only, plus the landing page and documentation.
  * - lean:      a trimmed reporting app: one page per question (LEAN_ROUTES), with the overlapping pages
- *              (Financial Analyzer, CFO Insights, the dashboards, extra Balance Sheet, Cash Flow and Unit
- *              Economics views, most Paretos) left out, and P&L and Expense Analysis cut to their core sections.
+ *              (Financial Analyzer, CFO Insights, the dashboards, extra Balance Sheet and Cash Flow views,
+ *              most Paretos, Self-Service) left out, and P&L and Expense Analysis cut to their core sections.
  */
 export type AppVariant = 'full' | 'reporting' | 'planning' | 'lean';
 
@@ -24,12 +24,12 @@ const PLANNING = '/planning';
 const LEAN_ROUTES = new Set([
   '/scorecard', '/cfo/summary',
   '/pnl', '/cfo/income-statement', '/pnl/summary', '/analysis/pnl', '/analysis/expense', '/pnl/pareto',
-  '/analysis/unit-economics', '/analysis/unit-economics/cost-to-serve', '/analysis/unit-economics/profit-centers',
-  '/analysis/unit-economics/opportunity',
+  '/analysis/unit-economics', '/analysis/unit-economics/performance', '/analysis/unit-economics/cost-to-serve',
+  '/analysis/unit-economics/kpis', '/analysis/unit-economics/scorecard', '/analysis/unit-economics/profit-centers',
+  '/analysis/unit-economics/opportunity', '/analysis/unit-economics/findings', '/analysis/unit-economics/pareto',
   '/bs', '/cfo/balance-sheet', '/cfo/balance-sheet/composition', '/cfo/balance-sheet/roe',
   '/cf', '/cfo/cash-flow',
   '/sales/pareto',
-  '/explore',
 ]);
 const LEAN_PREFIXES = ['/pnl/detail'];
 

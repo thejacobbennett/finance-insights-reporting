@@ -1,1 +1,1 @@
-{"status":"success","requestId":"static","table":{"columns":[{"name":"Date_FiscalPeriod[YearMonthDefaultAll]","dataType":"unknown"},{"name":"[cash]","dataType":"unknown"}],"rows":[["2025012",135935427.02],["2026005",165694694.44000003],["2026012",191015911.61],["Prior Period",216346257.32]]}}
+{"status":"success","requestId":"static","table":{"columns":[{"name":"Date_FiscalPeriod[YearMonthDefaultAll]","dataType":"unknown"},{"name":"[cash]","dataType":"unknown"}],"rows":[["2025012",135055283.94],["2026005",163191492.91],["2026012",191704185.99],["Prior Period",218487712.67]]}}

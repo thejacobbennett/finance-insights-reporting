@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@azure/msal-browser": "^5.23.0",
+    "@duckdb/duckdb-wasm": "1.33.1-dev57.0",
     "@microsoft/rayfin-auth-provider-fabric": "^1.35.1",
     "@microsoft/rayfin-client": "^1.35.1",
     "@microsoft/rayfin-connector-fabric-semanticmodel": "^1.35.1",

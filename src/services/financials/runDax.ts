@@ -5,6 +5,7 @@ import { createTranslator } from '@/profile/translate';
 import { executeAs, NeedsSignIn } from '@/services/financials/impersonate';
 import { getViewAs } from '@/services/planning/viewAs';
 import { getRayfinClient } from '@/services/rayfinClient';
+import { requestFor } from '@/services/staticEngine/requests';
 import { STATIC_DATA, staticExecute } from '@/services/staticData';
 
 /** One result row keyed by bare column name: `Table[Col]` → `Col`, `[m0]` → `m0`. */
@@ -50,6 +51,12 @@ async function execute(query: string, model: DaxModel): Promise<SemanticModelQue
   }
   return getRayfinClient().connectors[model].executeQuery({ query });
 }
+
+/**
+ * The row key a result column comes back under (its canonical name, see src/profile): a field-parameter reference
+ * read from the model, such as `DIM_ProfitCenterHier[ProfitCenterFull]`, is keyed "ProfitCenter" in results.
+ */
+export const resultKey = (ref: string, model: DaxModel = 'financials') => translatorOf(model).resultNames(ref)[0]?.name ?? ref.replace(/^.*\[|\]$/g, '');
 
 /**
  * Result columns → row keys under their canonical names (see src/profile). A
@@ -128,7 +135,13 @@ export function runDax(query: string, model: DaxModel = 'financials'): Promise<D
   const key = as ? `${as}\u0001${base}` : base;
   const hit = cache.get(key);
   if (hit) return hit;
-  const pending = executeWithRetry(query, model);
+  // Static build: a tagged query is answered by the in-browser engine (any filter combination); others replay fixtures.
+  // The env test is written out (not STATIC_DATA) so Vite folds it to a constant and live builds drop the engine chunk.
+  const request = import.meta.env.VITE_STATIC_DATA === 'true' && model === 'financials' ? requestFor(query) : undefined;
+  const pending =
+    import.meta.env.VITE_STATIC_DATA === 'true' && request
+      ? import('@/services/staticEngine/engine').then((e) => e.runStatic(request))
+      : executeWithRetry(query, model);
   cache.set(key, pending);
   pending.catch(() => cache.delete(key));
   return pending;

@@ -69,5 +69,5 @@ Captured from the live demo with **Industrial Materials** selected at 80% effect
 | | |
 |---|---|
 | ![CFO Summary](docs/screenshots/cfo-summary.png) | ![Income statement](docs/screenshots/pnl.png) |
-| ![P&L Analysis](docs/screenshots/analysis-pnl.png) | ![Unit Economics](docs/screenshots/analysis-unit-economics.png) |
-| ![Balance Sheet](docs/screenshots/cfo-balance-sheet.png) | ![Expense Analysis](docs/screenshots/analysis-expense.png) |
+| ![Cash Flow Analysis](docs/screenshots/cfo-cash-flow.png) | ![Unit Economics](docs/screenshots/analysis-unit-economics.png) |
+| ![Balance Sheet Analysis (MTD)](docs/screenshots/cfo-balance-sheet.png) | ![Expense Analysis](docs/screenshots/analysis-expense.png) |

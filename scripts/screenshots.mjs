@@ -62,6 +62,8 @@ try {
     current = route;
     await page.goto(base + route);
     await settle();
+    const expand = page.getByRole('button', { name: 'Expand filters', exact: true });
+    if (await expand.isVisible()) await expand.click();
     const companies = page.getByRole('region', { name: 'Search companies' });
     if (await companies.count()) {
       const choice = companies.getByRole('checkbox', { name: segment, exact: true });
@@ -75,11 +77,24 @@ try {
       }
       await settle();
     }
+    if (route === '/cfo/balance-sheet') {
+      const mtd = page.getByRole('button', { name: 'Current Month', exact: true });
+      await mtd.waitFor({ state: 'visible', timeout: 30000 });
+      await mtd.click();
+      if (await mtd.getAttribute('aria-pressed') !== 'true') throw new Error('MTD selection did not apply');
+      await settle();
+    }
     // Report calculations run in-browser; fixture network idleness is not sufficient.
     await page.locator('main').getByText('Loading…', { exact: true }).waitFor({ state: 'hidden', timeout: 90000 });
     await page.getByRole('status', { name: 'Loading values' }).first().waitFor({ state: 'hidden', timeout: 90000 });
     if (companies && await companies.count()) {
       await page.waitForFunction(() => /\$\s*[\d,.]+/.test(document.querySelector('main')?.innerText || ''), null, { timeout: 90000 });
+    }
+    // These wide report layouts benefit from the extra space; scope remains visible above the visuals.
+    if (['/cfo/balance-sheet', '/cfo/cash-flow', '/cfo/summary'].includes(route)) {
+      const collapse = page.getByRole('button', { name: 'Collapse filters', exact: true });
+      if (await collapse.isVisible()) await collapse.click();
+      await page.getByRole('button', { name: 'Expand filters', exact: true }).waitFor({ state: 'visible', timeout: 10000 });
     }
     await page.mouse.move(0, 0);
     await page.waitForTimeout(1200); // charts animate in

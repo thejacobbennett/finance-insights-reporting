@@ -16,6 +16,7 @@ import { usePinnedHeaders } from '@/hooks/usePinnedHeader';
 import { useTheme } from '@/hooks/useTheme';
 import { useDax } from '@/hooks/useDax';
 import { profile } from '@/profile';
+import { STATIC_DATA } from '@/services/staticData';
 import { headerQuery } from '@/services/financials/dax';
 
 /**
@@ -121,7 +122,7 @@ export function ReportLayout({
                 {heading?.subtitle ?? (
                   <>
                     {section ? `${section.label} · ` : ''}
-                    {refresh ? `Data as of ${refresh.replace(/ Central$/, '')}` : profile.appName}
+                    {refresh ? `${STATIC_DATA ? 'Recorded data as of' : 'Data as of'} ${refresh.replace(/ Central$/, '')}` : profile.appName}
                   </>
                 )}
               </p>
@@ -160,8 +161,8 @@ export function ReportLayout({
             <h1 className="text-[19px] font-bold tracking-tight truncate" title={title}>
               {title}
             </h1>
-            <p className="text-[11px] text-muted h-4 truncate" title={refresh ? `Refreshed ${refresh} to display data through yesterday` : undefined}>
-              {refresh && <>Refreshed {refresh} to display data through yesterday</>}
+            <p className="text-[11px] text-muted h-4 truncate" title={refresh ? STATIC_DATA ? `Recorded model refresh: ${refresh}` : `Refreshed ${refresh} to display data through yesterday` : undefined}>
+              {refresh && <>{STATIC_DATA ? 'Recorded model refresh:' : 'Refreshed'} {refresh}{!STATIC_DATA && ' to display data through yesterday'}</>}
             </p>
             {context && <p className="text-[11.5px] font-semibold text-ink truncate">{context}</p>}
           </div>
@@ -257,8 +258,7 @@ function SelectionScrim() {
     [
       'Add more',
       <>
-        You can select several (Ctrl/⌘-click) or <b>Select all</b>. The figures come from <b>pre-consolidated</b> financial data (no intercompany
-        eliminations), so combining companies may return misleading totals.
+        You can select several (Ctrl/⌘-click) or <b>Select all</b>. Use the <b>Eliminate intercompany</b> filter for combined-company totals; the public demo supports recorded combinations only.
       </>,
     ],
     ['Refine', <>The <b>As Of Fiscal Period</b> defaults to <b>Prior Period</b>; change it to see the report as of a different period.</>],

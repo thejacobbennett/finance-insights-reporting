@@ -8,12 +8,17 @@ import { KPIS, MATERIAL_SHARE, PEAK_MONTHS } from '@/services/unitEconomics/calc
 import { COST_LINES, l4Keys, linesOf, PROFIT_KEYS, PROFITS, SEGMENT_NAME } from '@/services/unitEconomics/model';
 import { TOGGLES, type StatementKey } from '@/services/financials/model';
 import { profile } from '@/profile';
+import { STATIC_DATA } from '@/services/staticData';
 
 import { Ref, type HelpSectionDef, type PageHelp } from './SourceDefinitions';
 
 const SOURCE: HelpSectionDef = {
   title: 'Source',
-  items: [
+  items: STATIC_DATA ? [
+    ['Source', 'Versioned recorded synthetic semantic-model query results in public/fixtures; no live model in this demo.'],
+    ['Security', 'Fixed demo viewer; no sign-in or actual row-level security.'],
+    ['Freshness', 'The displayed refresh date is the recorded model refresh, not a live refresh. Missing filter combinations are identified rather than calculated.'],
+  ] : [
     [
       'Semantic model',
       <>
@@ -544,9 +549,7 @@ const ANALYSIS_SOURCE: HelpSectionDef = {
         </tbody>
       </table>
       <p className="mt-2">
-        Every figure is calculated live from the model for whatever scope the filters select — any company, company group or profit center —
-        so it always agrees with the model’s Income Statement for the same scope and years. Prior years reflect the model as it stands today,
-        including any restatements or remapping since those periods closed.
+        {STATIC_DATA ? 'Figures are drawn from recorded synthetic query results for supported scopes. Cross-check the Income Statement with the same scope, years and basis; an unrecorded combination cannot be reconciled by this demo.' : 'Figures are calculated from the connected model for the selected scope. Reconcile to the Income Statement with the same scope and years; prior periods may reflect restatements or remapping.'}
       </p>
     </>
   ),
@@ -744,7 +747,7 @@ export const EXPLORE_HELP: PageHelp = {
         ['Fields', 'Company (DIM_COMPANY), profit center (DIM_SAP_HIERARCHY_PCDEMO), EAE region (DIM_EAE_HIER_FIN), account (DIM_SAP_HIERARCHY_1INCSTMT), time (DATE_FISCALPERIOD) and fact attributes.'],
         ['Totals', <>One <Ref>SUMMARIZECOLUMNS</Ref> query with <Ref>ROLLUPADDISSUBTOTAL</Ref> per shelf, so every subtotal and total is computed by the model, not added up on screen.</>],
         ['Rows', 'Up to 2,000 detail rows (largest first value); all-zero rows are hidden.'],
-        ['Scope', 'The Filters panel’s company and profit-center selection applies unless turned off; with nothing selected, everything you can see (row-level security applies). The As Of period only sets Periods → YTD (each year’s periods up to its number); otherwise use Years.'],
+        ['Scope', 'The Filters panel’s company and profit-center selection applies unless turned off; with nothing selected, the visible scope (row-level security in the connected build; recorded scope in the public demo). The As Of period only sets Periods → YTD (each year’s periods up to its number); otherwise use Years.'],
       ],
     },
   ],

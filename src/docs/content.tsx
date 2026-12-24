@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { profile } from '@/profile';
+import { STATIC_DATA } from '@/services/staticData';
+import { AnalyticalEvidence } from '@/components/help/AnalyticalEvidence';
 import { BUILDER_NAME, HOME_ROUTE, REVISION, STEPS } from '@/services/planning/workflow';
 
 /** One page's documentation (or the shared "Getting started"). */
@@ -34,8 +36,7 @@ export const DOCS: DocEntry[] = [
         heading: 'What the app is',
         body: (
           <p>
-            Reporting, self-service analysis and planning over the <B>{profile.modelName}</B> (the Power BI semantic model). Every figure is read live
-            from the model as the signed-in user, so row-level security applies. The rail on the left holds Home, the sections — Executive, Income Statement,
+            Reporting, self-service analysis and planning over the <B>{profile.modelName}</B> (the Power BI semantic model). {STATIC_DATA ? 'This public demo uses recorded synthetic query results, with no live model, sign-in or row-level security. Unrecorded filter combinations show no data rather than an invented result.' : 'The connected build reads the model as the signed-in user, subject to configured row-level security.'} The rail on the left holds Home, the sections — Executive, Income Statement,
             Balance Sheet, Cash Flow, Planning and Self-Service — Docs and Theme. The Planning pages save budgets and plans in the app’s own database; they never
             write to the model or SAP.
           </p>
@@ -54,8 +55,7 @@ export const DOCS: DocEntry[] = [
               Only companies and profit centers with actual GL postings in the As Of fiscal year to date are listed. An <B>Open</B> tag marks a company whose As
               Of month (at year-end: its period 013 adjustments) isn’t closed yet; hover a company for its last closed period, or a company group or segment
               for the period all its companies share. Choosing companies narrows the profit center list; choosing profit centers instead (with no
-              company picked) tints the companies they post to in blue, and the Company(s) chip above the report lists those companies. Report pages stay empty until one is chosen. Figures are pre-consolidated (no intercompany eliminations),
-              so combining companies can overstate totals.
+              company picked) tints the companies they post to in blue, and the Company(s) chip above the report lists those companies. Report pages stay empty until one is chosen. Use the Eliminate intercompany filter to exclude the synthetic internal management fee when comparing combined companies. In the public demo, only recorded filter combinations return results.
             </li>
             <li>
               <B>Report View</B> (matrix pages) — which columns the statement shows; searchable.
@@ -111,6 +111,13 @@ export const DOCS: DocEntry[] = [
     ],
   },
 
+  {
+    slug: 'analytical-defensibility',
+    title: 'Analytical evidence & sensitivity',
+    section: 'Start here',
+    summary: 'Trace where a number comes from, what is included, and how a changed assumption affects the result.',
+    parts: [{ heading: 'Reproducible gross margin example', body: <AnalyticalEvidence /> }],
+  },
   // ---------------------------------------------------------------- Executive
   {
     slug: 'scorecard',

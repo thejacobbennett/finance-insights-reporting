@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { useAuth } from '@/hooks/AuthContext';
+import { STATIC_AUTH } from '@/services/staticData';
 import { cachedPerson, lookupPerson } from '@/services/planning/resolvePerson';
 import { entraFirstName, firstNameFrom } from '@/services/userName';
 
@@ -12,7 +13,8 @@ import { entraFirstName, firstNameFrom } from '@/services/userName';
  */
 export function useFirstName(): string | undefined {
   const { user } = useAuth();
-  const upn = user?.email ?? '';
+  // The static demo's fixed viewer is not a directory account. Do not request people fixtures or Graph.
+  const upn = STATIC_AUTH ? '' : user?.email ?? '';
   const [name, setName] = useState<string | undefined>(() => {
     const known = upn ? cachedPerson(upn) : undefined;
     return known?.displayName ? (firstNameFrom({ displayName: known.displayName }) ?? undefined) : undefined;

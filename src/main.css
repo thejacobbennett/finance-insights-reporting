@@ -165,3 +165,19 @@ html[data-ui='modern'][data-mode='dark'] .float-hscroll {
   background: rgb(28 31 34 / 0.92);
   scrollbar-color: #4a5056 transparent;
 }
+
+/* Phone layouts keep scrolling inside the report (wide financial tables retain their own horizontal scroll).
+   Mobile filters are a disclosure above the report, never a desktop-width panel pushed off-screen. */
+@media (max-width: 767px) {
+  .report-body > main { min-height: 0; min-width: 0; width: 100%; }
+  .report-body > [data-slicer-panel='expanded'] {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    max-height: min(45dvh, 360px);
+  }
+  html[data-ui='modern'] .report-body > [data-slicer-panel='expanded'].rounded-lg { border-radius: 8px; }
+  [data-page-tabs] { scrollbar-width: thin; }
+  /* Prevent the iOS focus zoom on editable controls. */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea { font-size: 16px; }
+}

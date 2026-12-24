@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { helpFor } from '@/components/help/helpRegistry';
 import type { PageHelp } from '@/components/help/SourceDefinitions';
@@ -49,6 +49,7 @@ function SourcesAndDefinitions({ help }: { help: PageHelp | undefined }) {
 /** Documentation: all pages (`/docs`) or one page (`/docs/:slug`), with a contents list. */
 export function DocsPage() {
   const { slug } = useParams();
+  const navigate = useNavigate();
   const one = slug ? DOCS.find((d) => d.slug === slug) : undefined;
   const shown = one ? [one] : DOCS;
   return (
@@ -81,7 +82,14 @@ export function DocsPage() {
         )}
       </aside>
       <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden pr-1">
-        <div className="max-w-[860px] grid gap-3">
+        <div className="max-w-[860px] min-w-0 grid gap-3">
+          <label className="md:hidden grid gap-1 text-[12px] font-semibold text-ink">
+            Documentation topic
+            <select aria-label="Documentation topic" className="w-full min-w-0 rounded-[6px] border border-line bg-white px-2 py-2 text-[13px] font-normal" value={one?.slug ?? ''} onChange={e => navigate(e.target.value ? `/docs/${e.target.value}` : '/docs')}>
+              <option value="">All documentation</option>
+              {SECTION_ORDER.map(section => <optgroup key={section} label={section}>{DOCS.filter(d => d.section === section).map(d => <option key={d.slug} value={d.slug}>{d.title}</option>)}</optgroup>)}
+            </select>
+          </label>
           {!one && (
             <header className="rounded-lg border border-line border-t-4 border-t-brand bg-white px-5 py-4">
               <h2 className="text-[20px] font-bold text-ink">{profile.appName} — documentation</h2>
@@ -90,7 +98,7 @@ export function DocsPage() {
           )}
           {slug && !one && <p className="text-[13px] text-neg">No documentation page called “{slug}”.</p>}
           {shown.map((d) => (
-            <article key={d.slug} id={d.slug} className="rounded-lg border border-line bg-white px-5 py-4 text-[13px] leading-relaxed text-gray-700">
+            <article key={d.slug} id={d.slug} className="min-w-0 rounded-lg border border-line bg-white px-5 max-md:px-3 py-4 text-[13px] leading-relaxed text-gray-700">
               <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">{d.section}</p>
               <h2 className="text-[17px] font-bold text-ink border-l-4 border-brand pl-2 my-1">{d.title}</h2>
               <p className="text-gray-600">

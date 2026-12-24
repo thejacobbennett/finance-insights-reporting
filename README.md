@@ -8,12 +8,11 @@ across four segments, four currencies, and a July–June fiscal year. Every numb
 > **About this copy.** The app was built as a **Microsoft Fabric app** (on Fabric's Rayfin app platform): it runs
 > inside Fabric, signs users in with Microsoft Entra ID, and queries a Power BI semantic model live. This repository
 > is a version converted for public display: the same code, built to run on GitHub Pages with no sign-in and no
-> backend, answering from results recorded from the live model. References to Fabric and Rayfin in the code belong
+> backend, using a browser-side query engine over an exported synthetic data snapshot and recorded query results. References to Fabric and Rayfin in the code belong
 > to the original app; the demo here doesn't use them.
 >
-> Because the data is recorded, the demo covers each page as it opens, with every company or any one segment,
-> company group, company or profit center selected, and the intercompany toggle. Other filter combinations show a
-> note instead of data.
+> The browser-side engine supports tagged queries against the exported dataset. Untagged queries fall back to
+> recorded fixtures; if a result is unavailable, a short notice explains that limitation.
 
 ![Financial Scorecard filtered to Industrial Materials](docs/screenshots/scorecard.png)
 
@@ -48,8 +47,7 @@ consolidation would.
 ## This repository
 
 This is the static build of the Fabric app. It has no backend: `VITE_STATIC_DATA=true` swaps Fabric sign-in for a
-demo viewer and answers every query from the recorded results in `public/fixtures/` (`src/services/staticData.ts`),
-captured by clicking through the live app. Filter combinations that weren't recorded show a note and no data.
+demo viewer. Tagged queries use a DuckDB-WASM engine over the synthetic Parquet snapshot in `public/data/` (`src/services/staticEngine/`); other queries replay `public/fixtures/` (`src/services/staticData.ts`). Missing fallback results show a note and no data.
 
 ```
 pnpm install
@@ -64,8 +62,8 @@ code without credentials or internal names, builds it and scans it, so this copy
 
 ## Analytical evidence and boundaries
 
-- **Source and freshness:** the public app replays recorded synthetic query responses from `public/fixtures/`; its refresh label describes the recorded model, not current data.
-- **Definitions and scope:** use in-app Docs and metric tooltips to inspect DAX logic, units, time windows, company/profit-center selection, currency, and intercompany policy. Unrecorded queries show no result, not zero. The demo does not perform live model or RLS validation.
+- **Source and freshness:** the public app calculates supported queries from the exported synthetic snapshot and replays recorded query responses for other queries; its refresh label describes the recorded model, not current data.
+- **Definitions and scope:** use in-app Docs and metric tooltips to inspect DAX logic, units, time windows, company/profit-center selection, currency, and intercompany policy. Unavailable fallback queries show no result, not zero. The demo does not perform live model or RLS validation.
 - **Assumptions and sensitivity:** open [Analytical evidence & sensitivity](https://thejacobbennett.github.io/finance-insights-reporting/docs/analytical-defensibility/) directly, or select **Sensitivity analysis** on Home or **Start here → Analytical evidence & sensitivity** in Docs. A separate two-entity calendar-year lab uses a synthetic ledger for June 2025 only, distinct from Summit Ridge's July–June fiscal year and recorded results. Change revenue and cost to see the effect on gross margin.
 - **Reproduction:** [worked finance case](https://github.com/thejacobbennett/enterprise-analytics-playbook/blob/main/reference-implementations/finance-model/defensibility-case.md) publishes the ledger, inputs, independent calculations, and expected results. Run `pnpm test` to compare the browser calculation with those results and check denominator handling; `pnpm build` validates the app build. Neither test runs the Power BI engine.
 

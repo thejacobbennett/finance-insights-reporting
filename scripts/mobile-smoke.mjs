@@ -89,6 +89,7 @@ try {
         const toggle = accounting.getByRole('checkbox', { name: label, exact: true });
         await toggle.waitFor();
         const before = await toggle.isChecked();
+        if (label === 'Eliminate intercompany') assert.equal(before, true, 'Elimination is enabled by default');
         await toggle.setChecked(!before);
         assert.equal(await toggle.isChecked(), !before, label + ' can be changed in Filters');
         const shortcut = page.locator('[data-statement-context]').getByRole('checkbox', { name: label, exact: true, includeHidden: true });
@@ -138,6 +139,55 @@ try {
       await page.locator('.visual-focused').waitFor();
       await page.getByRole('button', { name: 'Close focus mode', exact: true }).click();
       console.log(name + ': populated matrix geometry ' + JSON.stringify(geometry));
+      // Watch the whole startup, not just the final screen, for any flash of the old filter-selection tutorial.
+      await page.addInitScript(() => {
+        window.selectionPromptSeen = false;
+        const check = () => { if (document.body?.textContent?.includes('Select what to report on')) window.selectionPromptSeen = true; };
+        new MutationObserver(check).observe(document, { childList: true, subtree: true, characterData: true });
+      });
+      const populatedKpis = async (selector, count) => page.waitForFunction(({selector, count}) => {
+        const values = [...document.querySelectorAll(selector)];
+        return values.length >= count && values.slice(0, count).every(v => /\d/.test(v.textContent || ''));
+      }, {selector,count}, { timeout: 120000 });
+      await page.goto(base + '/scorecard');
+      await populatedKpis('[data-modern-kpi] [data-modern-value]', 4);
+      assert.equal(await page.evaluate(() => window.selectionPromptSeen), false, 'No misleading filter-selection tutorial on startup');
+      await page.getByRole('button', { name: 'Expand filters', exact: true }).click();
+      const elimination = page.locator('[data-accounting-options]').getByRole('checkbox',{name:'Eliminate intercompany',exact:true});
+      assert.ok(await elimination.isChecked(), 'Elimination is enabled on direct Scorecard load');
+      await elimination.uncheck();
+      assert.equal(await elimination.isChecked(), false);
+      await page.getByRole('button',{name:'Reset',exact:true}).click();
+      await elimination.waitFor();
+      assert.ok(await elimination.isChecked(), 'Reset restores the default elimination setting');
+      await page.getByRole('button',{name:'Collapse filters',exact:true}).click();
+      await populatedKpis('[data-modern-kpi] [data-modern-value]', 4);
+      assert.equal(await page.evaluate(() => window.selectionPromptSeen), false, 'No misleading filter-selection tutorial after Reset');
+      await page.screenshot({ path: `${out}/${name}-scorecard.png` });
+
+      await page.goto(base + '/cfo/balance-sheet/roe');
+      await populatedKpis('[data-roe-grid] [data-modern-value]', 4);
+      const checkRoe = async () => {
+        const geometry = await page.locator('[data-roe-grid]').evaluate(grid => [...grid.querySelectorAll('[data-modern-kpi]')].map(card => {
+          const r = card.getBoundingClientRect();
+          const v = card.querySelector('[data-modern-value]');
+          return { left:r.left, right:r.right, top:r.top, bottom:r.bottom, value:v.textContent, fits:v.scrollWidth <= v.clientWidth + 1, cardFits:card.scrollWidth <= card.clientWidth + 1 };
+        }));
+        assert.equal(geometry.length, 4);
+        assert.equal(Math.round(geometry[0].top), Math.round(geometry[1].top), 'First two tiles form one row');
+        assert.ok(geometry[2].top >= geometry[0].bottom - 1 && Math.round(geometry[2].top) === Math.round(geometry[3].top), 'Remaining tiles form a second row');
+        assert.ok(geometry.every(g => g.fits && g.cardFits && g.left >= 0 && g.right <= page.viewportSize().width+1), 'All values and card content fit: '+JSON.stringify(geometry));
+        assert.ok(await page.locator('[data-roe-formula]').isVisible(), 'ROE formula remains visible on mobile');
+        await noPageOverflow(page);
+        return geometry;
+      };
+      const roeGeometry = await checkRoe();
+      await page.screenshot({ path: `${out}/${name}-roe.png` });
+      await page.setViewportSize({width:320,height:650});
+      await checkRoe();
+      await page.screenshot({ path: `${out}/${name}-roe-narrow.png` });
+      console.log(name + ': ROE mobile geometry ' + JSON.stringify(roeGeometry));
+      assert.equal(await page.evaluate(() => window.selectionPromptSeen), false);
       assert.deepEqual(errors, [], 'No uncaught browser errors');
       console.log(`${name}: phone navigation, filters and sensitivity passed`);
     } finally {

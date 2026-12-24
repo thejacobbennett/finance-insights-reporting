@@ -10,13 +10,14 @@ import { pageHas, sectionOf } from '@/components/navigation';
 import { docFor } from '@/docs/content';
 import { useReport } from '@/hooks/ReportContext';
 import { StaticMissNotice } from '@/components/StaticMissNotice';
+import { LoadingIndicator } from '@/components/LoadingIndicator';
 import { useColumnResize } from '@/hooks/useColumnResize';
 import { useFloatingScrollbar } from '@/hooks/useFloatingScrollbar';
 import { usePinnedHeaders } from '@/hooks/usePinnedHeader';
 import { useTheme } from '@/hooks/useTheme';
 import { useDax } from '@/hooks/useDax';
 import { profile } from '@/profile';
-import { STATIC_DATA } from '@/services/staticData';
+import { PRESELECT_ALL, STATIC_DATA } from '@/services/staticData';
 import { headerQuery } from '@/services/financials/dax';
 
 /**
@@ -58,14 +59,14 @@ export function ReportLayout({
   /** A line under the subtitle with the page's own context (e.g. Financial Summary's period, window and dates). */
   context?: ReactNode;
 }) {
-  const { filters, reset } = useReport();
+  const { filters, reset, initialScope } = useReport();
   // Nothing is queried or shown until the scope is chosen, so no page half-populates across every company.
   const needsSelection = requireSelection && !filters.companies.length && !filters.profitCenters.length;
   const { pathname } = useLocation();
   const section = sectionOf(pathname);
   const informational = pathname === '/' || pathname === '/docs' || pathname.startsWith('/docs/');
   // Home and Docs do not use report figures. Avoid needless fixture or engine requests in the public demo.
-  const header = useDax(STATIC_DATA && informational ? null : headerQuery(filters));
+  const header = useDax(STATIC_DATA && (informational || needsSelection) ? null : headerQuery(filters));
   // The model returns the label in Unicode bold ("𝗟𝗮𝘀𝘁 𝗥𝗲𝗳𝗿𝗲𝘀𝗵 𝗗𝗮𝘁𝗲:"); show plain text.
   const refresh = String(header.rows?.[0]?.refresh ?? '').replace(/^.*?:\s*/, '');
   const [insightsOpen, setInsightsOpen] = useState(false);
@@ -83,7 +84,12 @@ export function ReportLayout({
   const content = needsSelection ? (
     <>
       {Children.toArray(children)[0]}
-      <SelectionScrim />
+      {PRESELECT_ALL ? (
+        <main className="flex-1 min-w-0 overflow-y-auto px-3 py-4" aria-live="polite" data-report-scope-status={initialScope}>
+          {initialScope === 'pending' ? <LoadingIndicator label="Loading report…" /> :
+            <p className="text-xs text-muted">{initialScope === 'unavailable' ? 'Reporting scope unavailable. Retry in Filters.' : 'No companies or profit centers selected. Use Reset to restore all companies.'}</p>}
+        </main>
+      ) : <SelectionScrim />}
     </>
   ) : (
     <>

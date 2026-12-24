@@ -6,6 +6,8 @@ import type { TimeDisplayed, ViewBy } from '@/services/financials/dashboards';
 import type { Filters } from '@/services/financials/dax';
 import type { PcBasis, ProfitKey, VolumeUnit } from '@/services/unitEconomics/model';
 import { DEFAULT_PERIOD, STATEMENTS, type StatementKey } from '@/services/financials/model';
+import { hasFeature } from '@/profile';
+import { PRESELECT_ALL } from '@/services/staticData';
 
 /** One of the four report pages; Report View is per page, as in the Power BI report. */
 export type PageKey = `${StatementKey}:${'matrix' | 'dashboard'}`;
@@ -19,19 +21,26 @@ const pageDefaults = (): Record<PageKey, string> => ({
 
 const defaultFilters = (): Filters => ({
   period: DEFAULT_PERIOD,
-  // No company or profit center until the user picks one (pages show the selection notice until then).
+  // The public demo initializes every company once the fiscal period's company list has loaded.
   companies: [],
   profitCenters: [],
   closedOnly: true,
   include013: false,
+  excludeIntercompany: hasFeature('intercompany'),
 });
 
 /**
  * Slicer state shared across the four pages, like synced slicers in the
  * Power BI report.
  */
+type InitialScope = 'pending' | 'ready' | 'unavailable';
+const defaultInitialScope = (): InitialScope => PRESELECT_ALL ? 'pending' : 'ready';
+
 interface ReportState {
   filters: Filters;
+  /** Loading the demo's default scope is different from a deliberate empty selection. */
+  initialScope: InitialScope;
+  setInitialScope: (state: InitialScope) => void;
   setFilters: (patch: Partial<Filters>) => void;
   views: Record<PageKey, string>;
   setView: (page: PageKey, view: string) => void;
@@ -66,6 +75,7 @@ const ReportContext = createContext<ReportState | null>(null);
 
 export function ReportProvider({ children }: { children: ReactNode }) {
   const [filters, setAll] = useState<Filters>(defaultFilters);
+  const [initialScope, setInitialScope] = useState<InitialScope>(defaultInitialScope);
   const [views, setViews] = useState<Record<PageKey, string>>(pageDefaults);
   const [time, setTime] = useState<TimeDisplayed>('YTD');
   const [viewBy, setViewBy] = useState<ViewBy>('Company');
@@ -79,6 +89,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
 
   const reset = useCallback(() => {
     setAll(defaultFilters());
+    setInitialScope(defaultInitialScope());
     setViews(pageDefaults());
     setTime('YTD');
     setViewBy('Company');
@@ -94,6 +105,8 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   const value = useMemo<ReportState>(
     () => ({
       filters,
+      initialScope,
+      setInitialScope,
       setFilters: (patch) =>
         setAll((f) => ({
           ...f,
@@ -122,7 +135,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       reset,
       resetKey,
     }),
-    [filters, views, time, viewBy, hideZeroRows, yearBasis, volumeUnit, pcBasis, profitMeasure, matrixBasis, reset, resetKey]
+    [filters, initialScope, views, time, viewBy, hideZeroRows, yearBasis, volumeUnit, pcBasis, profitMeasure, matrixBasis, reset, resetKey]
   );
 
   return <ReportContext.Provider value={value}>{children}</ReportContext.Provider>;

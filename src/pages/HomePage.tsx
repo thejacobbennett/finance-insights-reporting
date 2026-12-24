@@ -4,7 +4,7 @@ import { Icon } from '@/components/modern/ModernChrome';
 import { IconTile, type IconName, type Tone } from '@/components/modern/icons';
 import { useFirstName, useGreeting } from '@/hooks/useFirstName';
 import { useTheme } from '@/hooks/useTheme';
-import { profile } from '@/profile';
+import { profile, routeEnabled } from '@/profile';
 
 import type { PageHelp } from '@/components/help/SourceDefinitions';
 import { SECTIONS, type NavSection } from '@/components/navigation';
@@ -114,9 +114,10 @@ export function HomePage() {
             <Link to="/docs/getting-started" className="text-[12px] underline text-gray-600 hover:text-ink">
               Getting started
             </Link>{' '}
-            <Link to="/close-status" className="ml-2 text-[12px] underline text-gray-600 hover:text-ink">
+            <Link to="/docs/analytical-defensibility" className="text-[12px] underline text-gray-600 hover:text-ink">Sensitivity analysis</Link>{' '}
+            {routeEnabled('/close-status') && <Link to="/close-status" className="ml-2 text-[12px] underline text-gray-600 hover:text-ink">
               Close status
-            </Link>
+            </Link>}
           </p>
           <div className={`grid gap-4 md:grid-cols-2 lg:grid-cols-3 ${WIDE_COLS}`}>
             {SECTIONS.map((s) => (
@@ -150,7 +151,7 @@ function ModernHome({ firstName }: { firstName?: string }) {
         // The app's name leads; the greeting sits under it.
         title: (
           <span className="flex items-center gap-3.5">
-            <span className="text-[32px] leading-[1.2] pb-0.5 font-bold tracking-[-0.025em]">
+            <span className="text-[32px] max-md:text-[24px] leading-[1.2] pb-0.5 font-bold tracking-[-0.025em]">
               {profile.id === 'ecc' ? (
                 <>
                   Summit Ridge <span className="text-[var(--modern-accent)]">Financial Insights</span>
@@ -162,7 +163,7 @@ function ModernHome({ firstName }: { firstName?: string }) {
           </span>
         ),
         subtitle: (
-          <span className="block mt-1.5 text-[14.5px]">
+          <span className="block mt-1.5 text-[14.5px] max-md:text-[12px]">
             {greeting}
             {firstName ? `, ${firstName}` : ''} — here’s your financial analytics and planning space.
           </span>
@@ -171,7 +172,10 @@ function ModernHome({ firstName }: { firstName?: string }) {
     >
       <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden pr-1">
         {/* Fills the page at any zoom: the section cards take the height left above the start tiles. */}
-        <div className="min-h-full grid grid-rows-[1fr_auto] gap-5 pb-2">
+        <div className="min-h-full grid grid-rows-[auto_1fr_auto] gap-5 max-md:gap-3 pb-2">
+          <Link to="/docs/analytical-defensibility" className="inline-flex w-fit max-w-full items-center gap-2 text-[12.5px] font-semibold text-ink underline underline-offset-4 hover:text-gray-600">
+            Sensitivity analysis <Chevron />
+          </Link>
           {/* Cards span two shared rows (subgrid), so every header band in a row is the same height; on one row (2xl) the page lists stretch to the bottom. */}
           <div className={`grid gap-x-5 gap-y-5 md:grid-cols-2 xl:grid-cols-3 ${WIDE_COLS} 2xl:grid-rows-[auto_1fr]`}>
             {SECTIONS.map((s) => (
@@ -181,8 +185,8 @@ function ModernHome({ firstName }: { firstName?: string }) {
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             <StartTile to="/docs/getting-started" icon="doc" tone="steel" title="Getting started" text="Filters, toggles, exports and how every page reads." />
             <StartTile to="/docs" icon="layers" tone="gold" title="Documentation" text="One entry per page: what it shows, its controls and its sources." />
-            <StartTile to="/planning/guide" icon="target" tone="green" title="Planning guide" text="Build a budget or plan in the Budget Builder, then save and submit it." />
-            <StartTile to="/close-status" icon="clock" tone="slate" title="Close status" text="Which months each company code has closed, and which are still open." />
+            {routeEnabled('/planning/guide') && <StartTile to="/planning/guide" icon="target" tone="green" title="Planning guide" text="Build a budget or plan in the Budget Builder, then save and submit it." />}
+            {routeEnabled('/close-status') && <StartTile to="/close-status" icon="clock" tone="slate" title="Close status" text="Which months each company code has closed, and which are still open." />}
           </div>
         </div>
       </main>

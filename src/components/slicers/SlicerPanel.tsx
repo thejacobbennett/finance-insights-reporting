@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 
 import { useReport } from '@/hooks/ReportContext';
+import { useMobileLayout } from '@/hooks/useMobileLayout';
 import { IntercompanyToggle, useLegendShown } from '@/components/ScopeBar';
 import { hasFeature } from '@/profile';
 import { PRESELECT_ALL } from '@/services/staticData';
@@ -41,6 +42,7 @@ export function SlicerPanel({ views, children }: Props) {
   const [collapsed, setCollapsed] = useCollapsed();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [autoMin, setAutoMin] = useState(sessionAutoMin);
+  const mobile = useMobileLayout();
 
   const periods = useDax(periodListQuery());
   // The period defaults to "Prior Period", which the model re-points at each refresh. Should a
@@ -171,7 +173,7 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
   // Fitting the content never shrinks the panel between pages: the widest fit so far is its floor.
   useEffect(() => {
     const el = asideRef.current;
-    if (!el || width !== null || collapsed) return;
+    if (!el || width !== null || collapsed || mobile) return;
     const ro = new ResizeObserver(() => {
       const w = Math.round(el.getBoundingClientRect().width);
       if (w > sessionAutoMin) {
@@ -181,7 +183,7 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [asideRef, width, collapsed]);
+  }, [asideRef, width, collapsed, mobile]);
 
   // Same scroll position on every page.
   useLayoutEffect(() => {
@@ -190,7 +192,12 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
 
   if (collapsed)
     return (
-      <aside className="shrink-0 w-10 flex flex-col items-center bg-white rounded-lg border border-line py-2 gap-3">
+      <>
+      <button data-mobile-filters type="button" aria-label="Expand filters" aria-expanded={false} onClick={() => setCollapsed(false)} className="hidden max-md:flex shrink-0 w-full items-center justify-between gap-2 px-3 py-2 border border-line bg-white rounded-[6px] text-[12px] font-semibold text-ink">
+        <span>Filters{filters.companies.length || filters.profitCenters.length ? ' · filtered' : ''}</span>
+        <span aria-hidden className="rotate-90"><Chevron dir="right" /></span>
+      </button>
+      <aside data-slicer-panel="collapsed" className="shrink-0 w-10 flex flex-col items-center bg-white rounded-lg border border-line py-2 gap-3 max-md:hidden">
         <button
           type="button"
           onClick={() => setCollapsed(false)}
@@ -208,11 +215,13 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
           Filters{filters.companies.length || filters.profitCenters.length ? ' · filtered' : ''}
         </button>
       </aside>
+      </>
     );
 
   return (
     <aside
       ref={asideRef}
+      data-slicer-panel="expanded"
       style={width === null ? { width: 'max-content', minWidth: Math.max(MIN_WIDTH, autoMin), maxWidth: MAX_WIDTH } : { width }}
       className="relative shrink-0 flex flex-col bg-white rounded-lg border border-line min-h-0"
     >
@@ -222,10 +231,11 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
           type="button"
           onClick={() => setCollapsed(true)}
           aria-label="Collapse filters"
+          aria-expanded={true}
           title="Collapse filters"
-          className="grid place-items-center w-6 h-6 rounded-md text-muted hover:text-ink hover:bg-soft"
+          className="grid place-items-center w-6 h-6 max-md:w-9 max-md:h-9 rounded-md text-muted hover:text-ink hover:bg-soft"
         >
-          <Chevron dir="left" />
+          <span className="max-md:rotate-90"><Chevron dir="left" /></span>
         </button>
       </div>
       {/* Slicers take their natural height (no clipped inner boxes); the column scrolls only if it must. */}
@@ -307,7 +317,7 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
           onClick={() =>
             setFilters({ companies: [], companyScope: undefined, profitCenters: [], profitCenterScope: undefined })
           }
-          className="w-full whitespace-nowrap border border-gray-300 rounded-md py-1.5 px-3 text-xs font-semibold hover:bg-soft"
+          className="w-full whitespace-normal border border-gray-300 rounded-md py-1.5 px-3 text-xs font-semibold hover:bg-soft"
         >
           Clear company &amp; hierarchy filters
         </button>
@@ -323,7 +333,7 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
         tabIndex={0}
         title="Drag to resize · double-click to fit the filters"
         {...handleProps}
-        className="group absolute top-0 bottom-0 -right-[9px] w-3 cursor-col-resize outline-none z-10 flex justify-center"
+        className="group absolute top-0 bottom-0 -right-[9px] w-3 cursor-col-resize outline-none z-10 flex justify-center max-md:hidden"
       >
         <span className="w-[3px] h-full rounded-full bg-transparent transition-colors group-hover:bg-brand group-focus-visible:bg-brand group-active:bg-brand" />
       </div>
@@ -353,14 +363,22 @@ let sessionAutoMin = 0;
 let sessionScroll = 0;
 /** The panel opens expanded on every load; collapsing it lasts for the session (across pages). */
 let sessionCollapsed = false;
+let mobileCollapsed = true;
 
 function useCollapsed(): [boolean, (v: boolean) => void] {
-  const [collapsed, set] = useState<boolean>(sessionCollapsed);
+  const mobile = useMobileLayout();
+  const [desktop, setDesktop] = useState(sessionCollapsed);
+  const [phone, setPhone] = useState(mobileCollapsed);
   const update = (v: boolean) => {
-    sessionCollapsed = v;
-    set(v);
+    if (mobile) {
+      mobileCollapsed = v;
+      setPhone(v);
+    } else {
+      sessionCollapsed = v;
+      setDesktop(v);
+    }
   };
-  return [collapsed, update];
+  return [mobile ? phone : desktop, update];
 }
 
 const MIN_WIDTH = 220;

@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -23,3 +23,13 @@ jobs:
       - run: pnpm build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - run: node scripts/mobile-smoke.mjs
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-layout-screenshots
+          path: mobile-smoke-artifacts/
+          if-no-files-found: ignore

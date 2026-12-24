@@ -1,8 +1,9 @@
-import { Fragment, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 
 import { pageHas, SECTIONS, type NavSection } from '@/components/navigation';
 import { useTheme } from '@/hooks/useTheme';
+import { useMobileLayout } from '@/hooks/useMobileLayout';
 import { appVariant, profile } from '@/profile';
 import { WorkflowNav } from '@/components/planning/WorkflowNav';
 import { HOME_ROUTE } from '@/services/planning/workflow';
@@ -82,13 +83,15 @@ function setNavCollapsed(v: boolean) {
   navListeners.forEach((l) => l());
 }
 export function useNavCollapsed(): boolean {
-  return useSyncExternalStore(
+  const mobile = useMobileLayout();
+  const preferred = useSyncExternalStore(
     (l) => {
       navListeners.add(l);
       return () => navListeners.delete(l);
     },
     () => navCollapsed
   );
+  return mobile || preferred;
 }
 
 /** The labelled sidebar's width (drag its right edge), remembered per browser. */
@@ -108,8 +111,8 @@ function readWidth(): number {
 const SHORT: Record<NavSection['key'], string> = { executive: 'Executive', income: 'Income', balance: 'Balance', cash: 'Cash', sales: 'Sales', planning: 'Planning', explore: 'Explore' };
 
 const navRow = (active: boolean, collapsed: boolean) =>
-  `relative flex rounded-xl transition-colors ${
-    collapsed ? 'flex-col items-center justify-center gap-1 w-[60px] py-2 text-[10px] font-medium' : 'items-center gap-3 px-3 h-10 text-[13.5px]'
+  `relative flex max-md:rounded-[6px] rounded-xl transition-colors ${
+    collapsed ? 'flex-col items-center justify-center gap-1 w-[60px] max-md:w-[52px] py-2 max-md:py-1.5 text-[10px] font-medium' : 'items-center gap-3 px-3 h-10 text-[13.5px]'
   } ${active ? `bg-[var(--modern-nav-active)] text-ink ${collapsed ? '' : 'font-semibold'}` : 'text-gray-600 hover:bg-soft hover:text-ink'}`;
 
 /**
@@ -155,7 +158,7 @@ export function SideNav({ current, docsTo, pathname }: { current?: NavSection['k
     <nav
       aria-label="Sections"
       style={collapsed ? undefined : { width }}
-      className={`relative shrink-0 flex flex-col bg-white border-r border-line py-4 ${collapsed ? 'w-[76px] items-center px-2' : 'px-3'}`}
+      className={`relative min-h-0 shrink-0 flex flex-col bg-white border-r border-line py-4 max-md:overflow-y-auto max-md:py-3 ${collapsed ? 'w-[76px] max-md:w-[60px] items-center px-2 max-md:px-1' : 'px-3'}`}
     >
       {!collapsed && (
         <div
@@ -168,9 +171,9 @@ export function SideNav({ current, docsTo, pathname }: { current?: NavSection['k
           className="absolute top-0 right-[-3px] z-10 h-full w-[6px] cursor-col-resize hover:bg-[var(--modern-accent-soft)]"
         />
       )}
-      <Link to={workflowOnly ? HOME_ROUTE : '/'} title={workflowOnly ? `${profile.productName} home` : 'Home: all reporting and planning sections'} className={`flex items-center gap-2.5 mb-5 ${collapsed ? '' : 'px-1.5'}`}>
-        <span className="modern-logo-tile grid place-items-center w-10 h-10 shrink-0 rounded-xl">
-          <img src={profile.logo} alt={`${profile.orgName} — home`} className="w-8 h-8 object-contain" />
+      <Link to={workflowOnly ? HOME_ROUTE : '/'} title={workflowOnly ? `${profile.productName} home` : 'Home: all reporting and planning sections'} className={`flex items-center gap-2.5 mb-5 max-md:mb-3 ${collapsed ? '' : 'px-1.5'}`}>
+        <span className="modern-logo-tile grid place-items-center w-10 h-10 max-md:w-9 max-md:h-9 shrink-0 rounded-xl max-md:rounded-[6px]">
+          <img src={profile.logo} alt={`${profile.orgName} — home`} className="w-8 h-8 max-md:w-7 max-md:h-7 object-contain" />
         </span>
         {!collapsed && (
           <span className="leading-tight">
@@ -194,7 +197,7 @@ export function SideNav({ current, docsTo, pathname }: { current?: NavSection['k
           return (
             <div key={s.key}>
               <Link to={pages[0].to} aria-current={on ? 'true' : undefined} title={s.label} className={navRow(on, collapsed)}>
-                {on && <span aria-hidden className={`absolute top-2 bottom-2 w-[3px] rounded-full bg-brand ${collapsed ? '-left-2' : 'left-0'}`} />}
+                {on && <span aria-hidden className={`absolute top-2 bottom-2 w-[3px] rounded-full bg-brand ${collapsed ? '-left-2 max-md:-left-1' : 'left-0'}`} />}
                 <Icon name={s.key} />
                 {collapsed ? SHORT[s.key] : s.label}
               </Link>
@@ -241,12 +244,12 @@ export function SideNav({ current, docsTo, pathname }: { current?: NavSection['k
       </div>
       )}
       <div className={`mt-auto flex flex-col gap-1 pt-4 ${collapsed ? 'items-center' : ''}`}>
-        <Link to={docsTo} title="Documentation" className={navRow(false, collapsed)}>
+        <Link to={docsTo} title="Documentation" aria-current={pathname.startsWith('/docs') ? 'page' : undefined} className={navRow(pathname.startsWith('/docs'), collapsed)}>
           <Icon name="docs" />
           {collapsed ? 'Docs' : 'Documentation'}
         </Link>
         {!workflowOnly && (
-          <button type="button" onClick={toggle} title={collapsed ? 'Expand the sidebar' : 'Collapse to icons'} aria-label={collapsed ? 'Expand the sidebar' : 'Collapse the sidebar'} className={navRow(false, collapsed)}>
+          <button type="button" onClick={toggle} title={collapsed ? 'Expand the sidebar' : 'Collapse to icons'} aria-label={collapsed ? 'Expand the sidebar' : 'Collapse the sidebar'} className={`${navRow(false, collapsed)} max-md:hidden`}>
             <svg viewBox="0 0 16 16" aria-hidden className={`w-[18px] h-[18px] transition-transform ${collapsed ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <path d="M10 3.5 5.5 8l4.5 4.5" />
             </svg>
@@ -283,18 +286,28 @@ export function ThemeToggle() {
 export function PageTabs({ section, pathname }: { section: NavSection; pathname: string }) {
   const pages = section.groups.flatMap((g) => g.pages);
   const open = pages.find((p) => pageHas(p, pathname));
+  const tabs = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const strip = tabs.current;
+    const active = strip?.querySelector<HTMLElement>('[aria-current="page"]') ?? strip?.querySelector<HTMLElement>('[data-active="true"]');
+    if (!strip || !active || strip.scrollWidth <= strip.clientWidth) return;
+    const a = active.getBoundingClientRect();
+    const b = strip.getBoundingClientRect();
+    if (a.left < b.left || a.right > b.right) strip.scrollLeft += a.left - b.left - 4;
+  }, [pathname]);
   if (pages.length < 2 && !open?.subs) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-    <nav aria-label={`${section.label} pages`} className="inline-flex flex-wrap items-center gap-0.5 rounded-full bg-white border border-line p-1 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
+    <nav aria-label={`${section.label} pages`} ref={tabs} data-page-tabs className="inline-flex min-w-0 max-w-full flex-wrap max-md:flex-nowrap max-md:overflow-x-auto items-center gap-0.5 rounded-full max-md:rounded-[6px] bg-white border border-line p-1 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
       {pages.map((p) => (
         <NavLink
           key={p.to}
           to={p.to}
           end
           title={p.desc}
+          data-active={p === open}
           className={({ isActive }) =>
-            `px-3 py-1 rounded-full text-[12px] whitespace-nowrap transition-colors ${isActive || p === open ? 'bg-ink text-white font-semibold' : 'text-gray-600 hover:text-ink hover:bg-[var(--modern-accent-soft)]'}`
+            `shrink-0 px-3 py-1 max-md:py-2 max-md:px-2.5 rounded-full max-md:rounded-[4px] text-[12px] whitespace-nowrap transition-colors ${isActive || p === open ? 'bg-ink text-white font-semibold' : 'text-gray-600 hover:text-ink hover:bg-[var(--modern-accent-soft)]'}`
           }
         >
           {p.label}
@@ -306,7 +319,7 @@ export function PageTabs({ section, pathname }: { section: NavSection; pathname:
       .map((parent) => (
       <Fragment key={parent.to}>
         <span aria-hidden className="text-[15px] leading-none text-gray-400">›</span>
-        <nav aria-label={`${parent.label} views`} className="inline-flex flex-wrap items-center gap-0.5 rounded-full bg-[var(--modern-accent-soft)] border border-line p-1">
+        <nav aria-label={`${parent.label} views`} className="inline-flex min-w-0 max-w-full flex-wrap max-md:flex-nowrap max-md:overflow-x-auto items-center gap-0.5 rounded-full max-md:rounded-[6px] bg-[var(--modern-accent-soft)] border border-line p-1">
           <span className="pl-2 pr-1 text-[11px] font-semibold text-gray-500">{parent.label}</span>
           {parent.subs!.map((v) => (
             <NavLink
@@ -315,7 +328,7 @@ export function PageTabs({ section, pathname }: { section: NavSection; pathname:
               end
               title={v.desc}
               className={({ isActive }) =>
-                `px-2.5 py-1 rounded-full text-[11.5px] whitespace-nowrap transition-colors ${isActive ? 'bg-white text-ink font-semibold shadow-sm' : 'text-gray-600 hover:text-ink hover:bg-white/70'}`
+                `shrink-0 px-2.5 py-1 max-md:py-2 rounded-full max-md:rounded-[4px] text-[11.5px] whitespace-nowrap transition-colors ${isActive ? 'bg-white text-ink font-semibold shadow-sm' : 'text-gray-600 hover:text-ink hover:bg-white/70'}`
               }
             >
               {v.label}

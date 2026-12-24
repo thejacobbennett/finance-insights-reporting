@@ -25,6 +25,7 @@ import {
 } from '@/lib/matrixBasis';
 import { useReport } from '@/hooks/ReportContext';
 import { useDax } from '@/hooks/useDax';
+import { useMobileLayout } from '@/hooks/useMobileLayout';
 import { sendScenario, type ScenarioTransfer, type TransferItem } from '@/services/planning/transfer';
 import { routeEnabled } from '@/profile';
 import {
@@ -97,6 +98,7 @@ const COST_ACCOUNTS = new Set(['cost of sales', 'expenses', 'provision for incom
 export function FinancialMatrix({ statement, view, columns, filters, hideZeroRows, selectedRow, onSelectRow, columnGroups, scroll = 'page', onDrill }: Props) {
   const selectedKey = selectedRow ? selectedRow.join('') : null;
   const { matrixBasis, setMatrixBasis } = useReport();
+  const mobile = useMobileLayout();
   const def = STATEMENTS[statement];
   const lastDepth = def.levels.length - 1;
   const expandAllRoots = def.defaultExpanded === 'all';
@@ -686,7 +688,7 @@ export function FinancialMatrix({ statement, view, columns, filters, hideZeroRow
     return { value: raw };
   };
   const basisToolbar = (
-    <div className="flex flex-wrap items-center justify-end gap-2 px-3 py-1.5 border-b border-line bg-white">
+    <div data-matrix-toolbar className="flex flex-wrap items-center justify-end gap-2 px-3 py-1.5 border-b border-line bg-white max-md:px-2 max-md:py-1 max-md:gap-1">
       {scenPaused && scen.length > 0 && (
         <span className="mr-auto text-[11px] text-muted" title="Switch Show back to an amount ($ actual, millions or thousands) to see and edit the scenario">
           Plan scenario paused in % views ({scen.length} change{scen.length === 1 ? '' : 's'} kept)
@@ -732,15 +734,22 @@ export function FinancialMatrix({ statement, view, columns, filters, hideZeroRow
           )}
         </span>
       )}
-      <span className="text-[10.5px] text-muted" title={options.find((o) => o.value === basis)!.hint}>
-        Show
-      </span>
-      <Toggle<MatrixBasisValue>
-        label="Number basis"
-        options={options.map((o) => ({ value: o.value, label: o.label }))}
-        value={basis}
-        onChange={(b) => setMatrixBasis(statement, b)}
-      />
+      {mobile ? (
+        <div className="flex w-full min-w-0 items-center justify-between gap-2">
+          <label className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
+            Show
+            <select aria-label="Number basis" value={basis} onChange={e => setMatrixBasis(statement, e.target.value as MatrixBasisValue)} className="min-w-0 max-w-[190px] rounded-[4px] border border-line bg-white text-ink py-1 px-1.5">
+              {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </label>
+          <span className="shrink-0 text-[10px] text-muted">Swipe for more →</span>
+        </div>
+      ) : (
+        <>
+          <span className="text-[10.5px] text-muted" title={options.find((o) => o.value === basis)!.hint}>Show</span>
+          <Toggle<MatrixBasisValue> label="Number basis" options={options.map((o) => ({ value: o.value, label: o.label }))} value={basis} onChange={(b) => setMatrixBasis(statement, b)} />
+        </>
+      )}
     </div>
   );
 
@@ -1010,7 +1019,7 @@ export function FinancialMatrix({ statement, view, columns, filters, hideZeroRow
   );
   const accountsTh = (
     <th rowSpan={headerRows} className="sticky left-0 z-30 bg-ink text-left px-3 py-2 font-bold">
-      <span className="inline-flex items-center gap-2">
+      <span data-matrix-account-title className="inline-flex items-center gap-2">
         {(inFlight > 0 || reloading) && <LoadingIndicator tone="light" label="" />}
         Accounts
         {basis !== 'd' && <span className="font-normal text-white/70 text-[11px]">· {basisLabel}</span>}
@@ -1062,7 +1071,12 @@ export function FinancialMatrix({ statement, view, columns, filters, hideZeroRow
       };
       // Balance Sheet sides read like the statement: a heading, its lines, then "Total …" at the bottom.
       const heading = depth === 0 && statement === 'bs' && BS_SIDES.includes(r.label) && !!sideTotals[r.label];
-      const labelContent = (
+      const labelContent = mobile ? (
+        <span data-matrix-label className="min-w-0">
+          {r.gl && <span className="text-muted font-normal tabular-nums">{r.gl.replace(/^0+/, '')} </span>}
+          {r.label}
+        </span>
+      ) : (
         <>
           {r.gl && <span className="text-muted font-normal tabular-nums">{r.gl.replace(/^0+/, '')}</span>}
           {r.label}
@@ -1089,7 +1103,7 @@ export function FinancialMatrix({ statement, view, columns, filters, hideZeroRow
                   : undefined
               }
             >
-              <span className="inline-flex items-center gap-2">
+              <span data-matrix-row-label className="inline-flex items-center gap-2">
                 {canExpand ? (
                   <button
                     type="button"
@@ -1193,7 +1207,7 @@ export function FinancialMatrix({ statement, view, columns, filters, hideZeroRow
             </button>
           </p>
         )}
-        <table className="min-w-full border-collapse text-[12.5px] tabular-nums text-ink">
+        <table data-financial-matrix data-resize={mobile ? "off" : undefined} className="min-w-full border-collapse text-[12.5px] tabular-nums text-ink">
           <thead className={`${scroll === 'self' ? 'sticky top-0 z-20' : ''} bg-ink text-white`}>
             {scenRow}
             {hasDim && (

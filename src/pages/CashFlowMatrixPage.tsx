@@ -6,6 +6,7 @@ import { ReportLayout } from '@/components/ReportLayout';
 import { SlicerPanel } from '@/components/slicers/SlicerPanel';
 import { useReport } from '@/hooks/ReportContext';
 import { useDax } from '@/hooks/useDax';
+import { useMobileLayout } from '@/hooks/useMobileLayout';
 import { buildMatrix, CF_VIEWS, flowFrom, isComparison, needs, periodsFor, type CfPeriod, type CfPnl, type CfRow, type CfView } from '@/services/cashflow/matrix';
 import { cashAtQuery, cfPnlQuery } from '@/services/cashflow/dax';
 import { PY_LABEL } from '@/services/financials/dashboards';
@@ -35,6 +36,7 @@ export function CashFlowMatrixPage() {
  */
 function Content() {
   const { filters, time } = useReport();
+  const mobile = useMobileLayout();
   const [view, setView] = useState<CfView>('ytd');
   const [units, setUnits] = useState<Units>('1');
   const header = useDax(headerQuery(filters));
@@ -81,11 +83,14 @@ function Content() {
   return (
     <ReportLayout title="Cash Flow Matrix" help={CF_MATRIX_HELP}>
       <SlicerPanel />
-      <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden flex flex-col gap-3 pr-1">
+      <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden flex flex-col gap-3 pr-1 max-md:pr-0 max-md:gap-1.5">
         <Busy value={loading}>
           <PageHeader title={`Cash Flow · ${def.label}`} subtitle={`${span} · derived from the balance sheet (indirect method)`} header={header} loading={loading} time={view === 'summary'} />
-          <Card title="Cash Flow Statement" note={def.help}>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-2">
+          <Card title="Cash Flow Statement" note={mobile ? undefined : def.help} className="max-md:px-1 max-md:py-1.5">
+            {mobile ? <div className="flex flex-wrap gap-1.5 mb-2 items-center">
+              <select aria-label="Report view" value={view} onChange={e => setView(e.target.value as CfView)} className="min-w-0 max-w-full flex-1 rounded-[4px] border border-line bg-white text-ink py-1 px-1.5">{CF_VIEWS.map(v => <option key={v.value} value={v.value}>{v.label}</option>)}</select>
+              <select aria-label="Amounts in" value={units} onChange={e => setUnits(e.target.value as Units)} className="min-w-0 max-w-full rounded-[4px] border border-line bg-white text-ink py-1 px-1.5">{UNITS.map(u => <option key={u.value} value={u.value}>{u.label}</option>)}</select>
+            </div> : <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-2">
               <span role="group" aria-label="Report view" className="inline-flex flex-wrap rounded-md border border-line bg-soft p-0.5 gap-0.5">
                 {CF_VIEWS.map((v) => (
                   <button
@@ -113,7 +118,7 @@ function Content() {
                   </button>
                 ))}
               </span>
-            </div>
+            </div>}
             <Guard states={states}>
               {matrix ? <MatrixTable matrix={matrix} units={units} /> : <p className="text-[12px] text-muted p-2">Loading…</p>}
             </Guard>
@@ -132,6 +137,7 @@ function periodText(rows: PeriodRow[], label?: string) {
 const SCALE: Record<Units, number> = { '1': 1, K: 1e3, M: 1e6 };
 
 function MatrixTable({ matrix, units }: { matrix: ReturnType<typeof buildMatrix>; units: Units }) {
+  const mobile = useMobileLayout();
   const fmt = (v: number | null, pct: boolean) => {
     if (v === null) return '—';
     if (pct) return `${v < 0 ? '−' : '+'}${Math.abs(v * 100).toFixed(1)}%`;
@@ -152,7 +158,7 @@ function MatrixTable({ matrix, units }: { matrix: ReturnType<typeof buildMatrix>
             : 'bg-white border-t border-line/60';
   return (
     <div className="overflow-x-auto rounded-md border border-line">
-      <table className="min-w-full border-collapse text-[12px] tabular-nums text-ink">
+      <table data-cash-matrix data-resize={mobile ? "off" : undefined} className="min-w-full border-collapse text-[12px] tabular-nums text-ink">
         <thead className="bg-ink text-white">
           <tr>
             <th className="sticky left-0 bg-ink px-3 py-2 text-left font-bold min-w-[280px]">{units === '1' ? '$ actual' : units === 'K' ? '$ in thousands' : '$ in millions'}</th>

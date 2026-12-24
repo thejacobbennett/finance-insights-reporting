@@ -158,7 +158,7 @@ export function SideNav({ current, docsTo, pathname }: { current?: NavSection['k
     <nav
       aria-label="Sections"
       style={collapsed ? undefined : { width }}
-      className={`relative min-h-0 shrink-0 flex flex-col bg-white border-r border-line py-4 max-md:overflow-y-auto max-md:py-3 ${collapsed ? 'w-[76px] max-md:w-[60px] items-center px-2 max-md:px-1' : 'px-3'}`}
+      className={`${workflowOnly ? '' : 'max-md:hidden'} relative min-h-0 shrink-0 flex flex-col bg-white border-r border-line py-4 max-md:overflow-y-auto max-md:py-3 ${collapsed ? 'w-[76px] max-md:w-[60px] items-center px-2 max-md:px-1' : 'px-3'}`}
     >
       {!collapsed && (
         <div
@@ -258,6 +258,44 @@ export function SideNav({ current, docsTo, pathname }: { current?: NavSection['k
         )}
       </div>
     </nav>
+  );
+}
+
+/** Phone navigation occupies a single header button, keeping the report full-width. */
+export function MobileSectionNav({ current, docsTo, pathname }: { current?: NavSection['key']; docsTo: string; pathname: string }) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); trigger.current?.focus(); } };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', key);
+    };
+  }, [open]);
+  if (appVariant === 'planning') return null;
+  const item = (active: boolean) => `flex items-center gap-3 px-3 py-2.5 rounded-[4px] text-sm ${active ? 'bg-soft font-semibold text-ink' : 'text-gray-700 hover:bg-soft'}`;
+  return (
+    <div ref={wrap} data-mobile-section-nav className="hidden max-md:block relative shrink-0 z-[80]">
+      <button ref={trigger} type="button" aria-label="Open sections" aria-expanded={open} onClick={() => setOpen(o => !o)}
+        className="grid place-items-center w-9 h-9 rounded-[6px] bg-white border border-line text-ink">
+        <svg viewBox="0 0 24 24" aria-hidden className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      {open && (
+        <nav aria-label="Sections" className="absolute top-full left-0 mt-1.5 w-56 max-w-[calc(100vw-16px)] max-h-[70dvh] overflow-y-auto bg-white border border-line rounded-[8px] shadow-xl p-1.5">
+          <Link to="/" onClick={() => setOpen(false)} aria-current={pathname === '/' ? 'page' : undefined} className={item(pathname === '/')}><Icon name="home"/>Home</Link>
+          {SECTIONS.map(s => <Link key={s.key} to={s.groups[0].pages[0].to} onClick={() => setOpen(false)} aria-current={current === s.key ? 'page' : undefined} className={item(current === s.key)}><Icon name={s.key}/>{s.label}</Link>)}
+          <Link to={docsTo} onClick={() => setOpen(false)} aria-current={pathname.startsWith('/docs') ? 'page' : undefined} className={item(pathname.startsWith('/docs'))}><Icon name="docs"/>Documentation</Link>
+        </nav>
+      )}
+    </div>
   );
 }
 

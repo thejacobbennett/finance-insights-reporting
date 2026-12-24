@@ -34,7 +34,7 @@ try {
   assert.ok(started, 'Preview server started');
   for (const [name, engine] of [['webkit', webkit], ['chromium', chromium]]) {
     const browser = await engine.launch();
-    const page = await browser.newPage({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 } });
+    const page = await browser.newPage({ ...devices['iPhone 13'], viewport: { width: 390, height: 650 } });
     const people = [];
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -65,6 +65,7 @@ try {
       await page.getByRole('heading', { name: 'Analytical evidence & sensitivity', exact: true }).waitFor();
       assert.equal(await page.getByText('Some results are unavailable for this selection.', { exact: true }).count(), 0);
 
+      await page.getByRole('button', { name: 'Open sections' }).click();
       await page.getByRole('navigation', { name: 'Sections' }).locator('a[href$="/pnl"]').click();
       await page.getByRole('heading', { name: 'Income Statement', exact: true }).waitFor({ timeout: 60000 });
       const expand = page.getByRole('button', { name: 'Expand filters', exact: true });
@@ -86,8 +87,43 @@ try {
       await page.getByRole('button', { name: 'Collapse filters' }).click();
       await expand.waitFor();
       await inViewport(page.locator('.report-body > main'), page, 'Report content');
+      const statement = page.locator('table[data-financial-matrix]');
+      await statement.waitFor({ timeout: 120000 });
+      await page.waitForFunction(() => [...document.querySelectorAll('table[data-financial-matrix] tbody td')].some(td => /\d/.test(td.textContent || '')), undefined, { timeout: 120000 });
+      // Wait for the default matrix to be fully populated, not merely for the report shell.
+      const geometry = await statement.evaluate(table => {
+        const row = [...table.tBodies[0].rows].find(r => r.cells.length > 1 && /\d/.test(r.cells[1].textContent || ''));
+        if (!row) return null;
+        const account = row.cells[0].getBoundingClientRect();
+        const firstAmount = row.cells[1].getBoundingClientRect();
+        const scroller = table.closest('.overflow-x-auto, .overflow-auto');
+        return { account: account.width, accountRight: account.right, amountLeft: firstAmount.left, amountRight: firstAmount.right, firstRowY: firstAmount.top, reportRight: scroller.getBoundingClientRect().right, screenWidth: innerWidth, viewportHeight: innerHeight, sample: row.cells[1].textContent };
+      });
+      assert.ok(geometry, 'Matrix has an actual number in the first amount column');
+      assert.ok(geometry.account < geometry.screenWidth * .45, 'Frozen account column uses less than 45% of the viewport: ' + JSON.stringify(geometry));
+      assert.ok(geometry.amountLeft >= geometry.accountRight - 2 && geometry.amountRight <= geometry.reportRight + 2, 'First amount column is fully visible alongside account names: ' + JSON.stringify(geometry));
+      assert.ok(geometry.firstRowY < geometry.viewportHeight * .52, 'Actual rows start in the upper half of the phone screen: ' + JSON.stringify(geometry));
       await noPageOverflow(page);
       await page.screenshot({ path: `${out}/${name}-income.png` });
+      await page.getByText('Scope & report options', { exact: true }).click();
+      assert.ok(await page.getByLabel('Only Show Closed Periods in Actuals').isVisible());
+      await page.getByText('Scope & report options', { exact: true }).click();
+      await page.getByLabel('Number basis', { exact: true }).selectOption('m');
+      await statement.getByText('$ millions', { exact: false }).first().waitFor();
+      const moved = await statement.evaluate(table => {
+        const scroller = table.closest('.overflow-x-auto, .overflow-auto');
+        const account = table.querySelector('tbody th[scope="row"]');
+        const x0 = account.getBoundingClientRect().left;
+        scroller.scrollLeft = 250;
+        return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve({ scroll: scroller.scrollLeft, x0, x1: account.getBoundingClientRect().left }))));
+      });
+      assert.ok(moved.scroll > 80 && Math.abs(moved.x1 - moved.x0) <= 2, 'Horizontal scrolling leaves account names frozen: ' + JSON.stringify(moved));
+      await page.screenshot({ path: `${out}/${name}-income-scrolled.png` });
+      // Focus mode uses the entire remaining screen without losing report selection.
+      await page.getByRole('button', { name: 'Focus mode', exact: true }).first().click();
+      await page.locator('.visual-focused').waitFor();
+      await page.getByRole('button', { name: 'Close focus mode', exact: true }).click();
+      console.log(name + ': populated matrix geometry ' + JSON.stringify(geometry));
       assert.deepEqual(errors, [], 'No uncaught browser errors');
       console.log(`${name}: phone navigation, filters and sensitivity passed`);
     } finally {
@@ -103,6 +139,7 @@ try {
     await panel.waitFor({ timeout: 60000 });
     await inViewport(panel, page, 'Desktop filters');
     await inViewport(page.locator('.report-body > main'), page, 'Desktop report content');
+    await page.locator('table[data-financial-matrix] tbody td').first().waitFor({ timeout: 120000 });
     await page.screenshot({ path: `${out}/desktop-income.png` });
     console.log('Desktop filter layout preserved');
   } finally { await browser.close(); }

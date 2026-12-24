@@ -181,3 +181,72 @@ html[data-ui='modern'][data-mode='dark'] .float-hscroll {
   /* Prevent the iOS focus zoom on editable controls. */
   input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea { font-size: 16px; }
 }
+
+/* The phone is a report reader, not a scaled-down desktop. Keep the chrome to two
+   rows, cap the frozen account column, and give the remaining space to actual data. */
+@media (max-width: 767px) {
+  [data-report-chrome] {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 6px;
+    padding: 7px 8px 5px;
+  }
+  [data-report-chrome] > [data-report-title] { grid-column: 2; grid-row: 1; }
+  [data-report-chrome] > [data-report-title] h1 { font-size: 17px; line-height: 1.12; }
+  [data-report-chrome] > [data-mobile-section-nav] { grid-column: 1; grid-row: 1; }
+  [data-report-chrome] > [data-modern-tools] { grid-column: 3; grid-row: 1; gap: 3px; padding: 0; flex-wrap: nowrap; }
+  [data-report-chrome] > [data-report-tabs] { grid-column: 1 / -1; grid-row: 2; }
+  [data-report-chrome] [data-page-tabs] { padding: 2px; width: 100%; }
+  [data-report-chrome] [data-page-tabs] a { padding: 6px 9px; }
+  html[data-ui='modern'] [data-modern-tools] > :is(button, span, div > button),
+  html[data-ui='modern'] [data-modern-tools] button[aria-label='Export'] {
+    height: 34px; min-width: 30px; padding: 0 6px; border-radius: 5px;
+  }
+  [data-mobile-filters] { padding-block: 6px; }
+  /* Context is expanded only on request, and scrolls away with the report. */
+  .report-context { position: static; box-shadow: none; }
+  .statement-visual { width: 100%; }
+  html[data-ui='modern'] .statement-visual.bg-white.rounded-lg.border { border-radius: 6px; }
+  .statement-visual > header { border-bottom: 1px solid var(--color-line); }
+  .visual-focused.statement-visual { inset: 4px !important; width: auto; }
+  [data-statement-context] summary { min-height: 26px; }
+  [data-matrix-toolbar] select { font-size: 16px; }
+  :is([data-financial-matrix], [data-cash-matrix]) {
+    --account-width: clamp(104px, 38vw, 152px);
+    font-size: 12px;
+  }
+  :is([data-financial-matrix], [data-cash-matrix]) :is(thead th.sticky, tbody th[scope='row']) {
+    box-sizing: border-box;
+    width: var(--account-width);
+    min-width: var(--account-width);
+    max-width: var(--account-width);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 5px 5px !important;
+    vertical-align: middle;
+    border-right: 1px solid var(--color-line);
+  }
+  [data-financial-matrix] [data-matrix-account-title] { display: flex; flex-wrap: wrap; gap: 2px; }
+  [data-financial-matrix] [data-matrix-row-label] { display: flex; min-width: 0; gap: 3px; align-items: center; }
+  [data-financial-matrix] [data-matrix-row-label] > :is(button, span):not([data-matrix-label]) { flex-shrink: 0; }
+  [data-financial-matrix] [data-matrix-row-label] > button[aria-pressed] { flex: 1 1 auto; min-width: 0; }
+  [data-financial-matrix] [data-matrix-row-label] > span[aria-hidden] { flex-shrink: 0; }
+  [data-financial-matrix] [data-matrix-label] { white-space: normal; overflow-wrap: anywhere; }
+  [data-financial-matrix] tbody th[data-depth='1'] { padding-left: 10px !important; }
+  [data-financial-matrix] tbody th[data-depth='2'] { padding-left: 15px !important; }
+  [data-financial-matrix] tbody th[data-depth='3'] { padding-left: 20px !important; }
+  [data-financial-matrix] tbody th[data-depth='4'] { padding-left: 25px !important; }
+  [data-financial-matrix] tbody th[data-depth='5'] { padding-left: 30px !important; }
+  :is([data-financial-matrix], [data-cash-matrix]) tbody td {
+    padding: 4px 6px; min-width: 84px;
+  }
+  :is([data-financial-matrix], [data-cash-matrix]) thead th:not(.sticky) {
+    padding: 5px 6px; white-space: normal; min-width: 84px;
+  }
+  /* Other button selectors should never wrap into the bordered oval shown on phones. */
+  html[data-ui='modern'] .report-body [role='group'].overflow-hidden { border-radius: 5px; }
+  html[data-ui='modern'] .report-body [role='group'].overflow-hidden > button[aria-pressed] { border-radius: 3px; }
+  /* Touch scrolling is native; desktop resize and duplicate scrollbar affordances aren't useful here. */
+  .float-hscroll { display: none !important; }
+}

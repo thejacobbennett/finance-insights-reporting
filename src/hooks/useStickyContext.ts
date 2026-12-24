@@ -14,16 +14,18 @@ export function useStickyContext(ref: RefObject<HTMLElement | null>) {
     while (page && !/(auto|scroll)/.test(getComputedStyle(page).overflowY)) page = page.parentElement;
     if (!page) return;
     const scroller = page;
-    const set = () => scroller.style.setProperty('--context-h', `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    const set = () => scroller.style.setProperty('--context-h', getComputedStyle(el).position === 'sticky' ? `${Math.ceil(el.getBoundingClientRect().height)}px` : '0px');
     set();
     const ro = new ResizeObserver(set);
     ro.observe(el);
+    window.addEventListener('resize', set);
     return () => {
       ro.disconnect();
+      window.removeEventListener('resize', set);
       scroller.style.removeProperty('--context-h');
     };
   }, [ref]);
 }
 
 /** Classes for the frozen filter-context bar. */
-export const STICKY_CONTEXT = 'sticky top-0 z-40 shadow-[0_6px_10px_-8px_rgba(0,0,0,0.25)]';
+export const STICKY_CONTEXT = 'report-context sticky top-0 z-40 shadow-[0_6px_10px_-8px_rgba(0,0,0,0.25)]';

@@ -50,7 +50,7 @@ export function useColumnResize(root: RefObject<HTMLElement | null>) {
     };
 
     const onDown = (e: PointerEvent) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || e.pointerType === "touch") return;
       const th = edgeCell(e);
       if (!th) return;
       const table = th.closest('table') as HTMLTableElement;

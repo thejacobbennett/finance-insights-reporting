@@ -5,7 +5,7 @@ import { ExportMenu } from '@/components/ExportMenu';
 import { rememberHelp } from '@/components/help/helpRegistry';
 import type { PageHelp } from '@/components/help/SourceDefinitions';
 import { InsightsPanel, Sparkle } from '@/components/insights/InsightsPanel';
-import { PageTabs, SideNav, ThemeToggle, useNavCollapsed } from '@/components/modern/ModernChrome';
+import { MobileSectionNav, PageTabs, SideNav, ThemeToggle, useNavCollapsed } from '@/components/modern/ModernChrome';
 import { pageHas, sectionOf } from '@/components/navigation';
 import { docFor } from '@/docs/content';
 import { useReport } from '@/hooks/ReportContext';
@@ -113,14 +113,15 @@ export function ReportLayout({
       <div className="h-screen supports-[height:100dvh]:h-dvh min-h-0 overflow-hidden flex bg-paper text-ink">
         <SideNav current={section?.key} docsTo={docsTo} pathname={pathname} />
         <div className="flex-1 min-w-0 flex flex-col">
-          <header className="flex shrink-0 flex-wrap items-end gap-x-5 gap-y-2 px-6 pt-5 pb-4 max-md:px-3 max-md:pt-3 max-md:pb-2 max-md:gap-y-1.5">
-            <div className="min-w-0 max-w-full leading-tight">
+          <header data-report-chrome className="flex shrink-0 flex-wrap items-end gap-x-5 gap-y-2 px-6 pt-5 pb-4">
+            <MobileSectionNav current={section?.key} docsTo={docsTo} pathname={pathname} />
+            <div data-report-title className="min-w-0 max-w-full leading-tight">
               {eyebrow && <p className="mb-0.5 text-[10.5px] font-bold uppercase tracking-[0.18em] text-muted">{eyebrow}</p>}
               <h1 className={`text-[26px] max-md:text-[20px] font-bold tracking-[-0.02em] ${heading?.title ? 'overflow-visible' : 'truncate max-md:whitespace-normal'}`} title={title}>
                 {heading?.title ?? title}
               </h1>
               {/* An empty subtitle ('') means none: no line under the heading. */}
-              <p className={`mt-1 text-[13.5px] max-md:text-[12px] text-gray-600 truncate max-md:whitespace-normal ${heading?.subtitle === '' ? 'hidden' : ''}`}>
+              <p data-report-subtitle className={`mt-1 text-[13.5px] max-md:text-[12px] text-gray-600 truncate max-md:whitespace-normal ${heading?.subtitle === '' ? 'hidden' : ''} ${!informational && !heading?.subtitle ? 'max-md:hidden' : ''}`}>
                 {heading?.subtitle ?? (
                   <>
                     {section ? `${section.label} · ` : ''}
@@ -128,11 +129,12 @@ export function ReportLayout({
                   </>
                 )}
               </p>
+              {!informational && !heading?.subtitle && refresh && <p className="hidden max-md:block text-[10px] text-muted truncate" title={`Data as of ${refresh}`}>{STATIC_DATA ? 'Recorded' : 'Updated'} {refresh.split(' ')[0]}</p>}
               {context && <p className="mt-0.5 text-[13.5px] max-md:text-[12px] font-semibold text-ink truncate max-md:whitespace-normal">{context}</p>}
             </div>
             {/* The narrow rail has no room for the section's pages: they sit here as pills. */}
             {navCollapsed && section && section.key !== 'planning' && (
-              <div className="min-w-0 max-w-full pb-1 max-md:w-full max-md:pb-0">
+              <div data-report-tabs className="min-w-0 max-w-full pb-1 max-md:w-full max-md:pb-0">
                 <PageTabs section={section} pathname={pathname} />
               </div>
             )}
@@ -143,7 +145,7 @@ export function ReportLayout({
               <ThemeToggle />
             </div>
           </header>
-          <div ref={body} className="pin-heads report-body flex-1 min-h-0 min-w-0 flex gap-5 px-6 pb-6 max-md:flex-col max-md:gap-2 max-md:px-3 max-md:pb-2">
+          <div ref={body} className="pin-heads report-body flex-1 min-h-0 min-w-0 flex gap-5 px-6 pb-6 max-md:flex-col max-md:gap-1.5 max-md:px-2 max-md:pb-2">
             {content}
           </div>
         </div>
@@ -159,6 +161,7 @@ export function ReportLayout({
       <header className="bg-white border-b border-line">
         {/* One row: logo and title, the section tabs, then the page tools — all on the tabs' centre line. */}
         <div className="flex items-center gap-3 px-4 py-2 max-md:flex-wrap max-md:px-2 max-md:gap-1">
+          <MobileSectionNav current={section?.key} docsTo={docsTo} pathname={pathname} />
           <div className="shrink min-w-0 max-w-[22rem] 2xl:max-w-[36rem] leading-tight">
             <h1 className="text-[19px] font-bold tracking-tight truncate" title={title}>
               {title}

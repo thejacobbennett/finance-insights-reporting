@@ -9,6 +9,7 @@ import { Visual } from '@/components/visual/Visual';
 import { useReport } from '@/hooks/ReportContext';
 import { STICKY_CONTEXT, useStickyContext } from '@/hooks/useStickyContext';
 import { useTheme } from '@/hooks/useTheme';
+import { useMobileLayout } from '@/hooks/useMobileLayout';
 import type { DaxState } from '@/hooks/useDax';
 import { roundsToZero, STATUS_LABEL, type Comparison, type Status } from '@/lib/finance';
 import { TIME_OPTIONS } from '@/services/financials/dashboards';
@@ -92,10 +93,24 @@ export function PageHeader({
   chips?: string[];
 }) {
   const { time: t, setTime } = useReport();
+  const mobile = useMobileLayout();
   const h = header.rows?.[0];
   const chips = [...[h?.company, h?.pc, h?.period].filter((x) => x !== null && x !== undefined && x !== '').map(String), ...extra];
   const ref = useRef<HTMLElement>(null);
   useStickyContext(ref);
+  if (mobile) return (
+    <section ref={ref} className="report-context bg-white rounded-[6px] border border-line px-2 py-1.5">
+      <h2 className="text-[14px] font-bold text-ink flex flex-wrap items-center gap-1"><Spin on={!!loading} />{title}</h2>
+      <details className="text-xs">
+        <summary className="cursor-pointer py-1.5 text-gray-600 font-medium">Scope &amp; report options{time ? ` · ${t}` : ""}</summary>
+        {subtitle && <p className="text-xs text-muted pb-1">{subtitle}</p>}
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] pb-2">{chips.map(c => <ScopeChip key={c} text={c}/>)}</div>
+        {tabs}
+        {time && <Segmented label="Time Displayed" options={TIME_OPTIONS} value={t} onChange={setTime} />}
+        {legend && <LegendToggles />}
+      </details>
+    </section>
+  );
   return (
     <section ref={ref} className={`${STICKY_CONTEXT} bg-white rounded-lg border border-line px-4 pt-3 pb-2.5 flex flex-wrap items-start gap-x-6 gap-y-2`}>
       <div className="min-w-[min(100%,340px)] flex-1 space-y-1.5">

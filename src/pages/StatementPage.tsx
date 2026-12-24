@@ -12,6 +12,7 @@ import { SlicerPanel } from '@/components/slicers/SlicerPanel';
 import { mdTable, usePublishInsights } from '@/hooks/InsightsContext';
 import { useReport, type PageKey } from '@/hooks/ReportContext';
 import { useDax } from '@/hooks/useDax';
+import { useMobileLayout } from '@/hooks/useMobileLayout';
 import { STICKY_CONTEXT, useStickyContext } from '@/hooks/useStickyContext';
 import { hasFeature } from '@/profile';
 import type { DrillTarget } from '@/services/drill/dax';
@@ -46,6 +47,7 @@ function StatementPageContent({ statement, dashboard = false }: Props) {
   const [configError, setConfigError] = useState<string>();
   const [configAttempt, setConfigAttempt] = useState(0);
   const contextRef = useRef<HTMLElement>(null);
+  const mobile = useMobileLayout();
   useStickyContext(contextRef);
 
   useEffect(() => {
@@ -131,16 +133,33 @@ function StatementPageContent({ statement, dashboard = false }: Props) {
     <ReportLayout title={`${def.title}${dashboard ? ' Dashboard' : ''}`} help={statementHelp(statement, dashboard)}>
       <SlicerPanel views={{ options: config?.views ?? [], value: view, onChange: (v) => setView(page, v) }} />
 
-      <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden flex flex-col gap-3 pr-1">
+      <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden flex flex-col gap-3 pr-1 max-md:pr-0">
         {dashboard && <KpiStrip kpis={kpis} row={kpi.rows?.[0]} loading={kpi.loading} />}
 
-        <div className="flex gap-3 items-start">
+        <div className="flex gap-3 items-start max-md:flex-col max-md:items-stretch">
           <Visual
             title={`${def.title} — ${view}`}
-            className="flex-1 min-w-0 flex flex-col bg-white rounded-lg border border-line"
+            className="statement-visual flex-1 min-w-0 flex flex-col bg-white rounded-lg border border-line"
             bodyClassName="flex flex-col"
             header={(actions) => (
-            <header ref={contextRef} className={`${STICKY_CONTEXT} bg-white rounded-t-lg flex flex-wrap items-start gap-x-6 gap-y-2 px-4 pt-3 pb-2.5`}>
+            <header ref={contextRef} data-statement-context className={`${STICKY_CONTEXT} bg-white rounded-t-lg flex flex-wrap items-start gap-x-6 gap-y-2 px-4 pt-3 pb-2.5 max-md:px-2 max-md:py-1.5 max-md:gap-1`}>
+              {mobile && (
+                <>
+                  <div className="flex w-full min-w-0 items-center gap-2">
+                    <h2 className="text-[14px] font-bold text-ink flex-1 min-w-0">{view || def.matrixTitle}</h2>
+                    {actions}
+                  </div>
+                  <details className="w-full min-w-0 text-xs">
+                    <summary className="cursor-pointer text-gray-600 py-1.5 font-medium">Scope &amp; report options</summary>
+                    <div className="flex flex-wrap items-center gap-1.5 pb-2 text-[11px]">
+                      {scopeChips.map(t => <ScopeChip key={t} text={t}/>)}
+                      {chips.map(c => <button key={c.key} type="button" onClick={() => setCross(x => ({ ...x, [c.key]: undefined }))} aria-label={`Remove filter ${c.label}`} className="rounded bg-brand-soft border border-line px-2 py-1">{c.label} ✕</button>)}
+                    </div>
+                    <LegendToggles />
+                  </details>
+                </>
+              )}
+              {!mobile && <>
               <div className="min-w-0 flex-1 space-y-1.5">
                 <h2 className="text-[16px] font-bold text-ink flex items-center gap-2">
                   {header.loading && <LoadingIndicator label="" />}
@@ -171,11 +190,12 @@ function StatementPageContent({ statement, dashboard = false }: Props) {
               </div>
               <LegendToggles />
               <div className="self-start">{actions}</div>
+              </>}
             </header>
             )}
           >
 
-            <div className="mx-3 mb-3 rounded-md border border-line">
+            <div className="mx-3 mb-3 max-md:mx-0 max-md:mb-0 rounded-md border border-line">
               {configError ? (
                 <p className="p-6 text-sm text-red-700">
                   {configError}{' '}
@@ -206,7 +226,7 @@ function StatementPageContent({ statement, dashboard = false }: Props) {
           </Visual>
 
           {dashboard && (
-            <aside className="w-[420px] shrink-0 flex flex-col gap-3">
+            <aside className="w-[420px] max-md:w-full shrink-0 flex flex-col gap-3">
               {statement === 'pnl' ? (
                 <PnlDashboardCharts cross={cross} setCross={setCross} />
               ) : (

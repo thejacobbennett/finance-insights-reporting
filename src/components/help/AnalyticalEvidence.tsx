@@ -13,8 +13,8 @@ export function AnalyticalEvidence() {
   return (
     <div className="mt-3 grid gap-4">
       <div className="rounded-lg border border-line bg-soft p-3">
-        <p className="font-semibold text-ink">Independent finance lab · Actual YTD through June 30, 2025</p>
-        <p className="mt-1 text-muted">Invented ledger, one synthetic currency, calendar year. North and South are not Summit Ridge entities. This case is separate from the recorded reporting data and does not use the report filters or a live model.</p>
+        <p className="font-semibold text-ink">Independent finance lab · June 2025 actual · month-end June 30</p>
+        <p className="mt-1 text-muted">Invented ledger, June only, one synthetic currency, calendar year. North and South are not Summit Ridge entities. This case is separate from the recorded reporting data and does not use the report filters or a live model.</p>
         <a className="underline text-ink" href="https://github.com/thejacobbennett/enterprise-analytics-playbook/blob/main/reference-implementations/finance-model/defensibility-case.md" target="_blank" rel="noreferrer">Source ledger, assumptions and reproduction steps</a>
       </div>
       <div className="rounded-lg border border-line bg-white p-4 grid gap-4">

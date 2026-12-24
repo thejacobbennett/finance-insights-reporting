@@ -14,7 +14,16 @@ across four segments, four currencies, and a July–June fiscal year. Every numb
 > The browser-side engine supports tagged queries against the exported dataset. Untagged queries fall back to
 > recorded fixtures; if a result is unavailable, a short notice explains that limitation.
 
-![Financial Scorecard filtered to Industrial Materials](docs/screenshots/scorecard.png)
+<table>
+  <tr>
+    <th>Desktop · Industrial Materials</th>
+    <th>Mobile · All companies</th>
+  </tr>
+  <tr>
+    <td valign="top"><img src="docs/screenshots/scorecard.png" width="700" alt="Financial Scorecard filtered to Industrial Materials"></td>
+    <td valign="top"><img src="docs/screenshots/mobile-scorecard.png" width="245" alt="Financial Scorecard on a phone with populated consolidated KPIs"></td>
+  </tr>
+</table>
 
 ## What it covers
 
@@ -28,8 +37,37 @@ across four segments, four currencies, and a July–June fiscal year. Every numb
 | Sales | Pareto (which businesses make up 80% of sales and volume) |
 | Self-service | Explore: pick fields and values, see a table, matrix or chart |
 
-A global **Eliminate intercompany** filter removes the group's internal management fee from every page, as a
-consolidation would.
+Reports open with all companies selected and **Eliminate intercompany** enabled by default. The latter removes the group's internal management fee as a consolidation would. Period 013, closed-period reporting and intercompany policy remain adjustable under **Filters → Accounting options**.
+
+## Desktop and mobile reporting
+
+The phone layout uses compact report navigation, collapsible filters, a horizontally scrollable financial matrix with pinned account names, and a responsive DuPont breakdown. Desktop retains its wider reporting canvas.
+
+### Income Statement
+
+<table>
+  <tr>
+    <th>Desktop · Consolidated matrix</th>
+    <th>Mobile · Scrollable matrix</th>
+  </tr>
+  <tr>
+    <td valign="top"><img src="docs/screenshots/desktop-income-current.png" width="700" alt="Desktop income statement matrix with filter pane and numeric columns"></td>
+    <td valign="top"><img src="docs/screenshots/mobile-income-statement.png" width="245" alt="Mobile income statement matrix with pinned account names and visible current month and plan values"></td>
+  </tr>
+</table>
+
+### Return on Equity
+
+<table>
+  <tr>
+    <th>Desktop · Industrial Materials</th>
+    <th>Mobile · All companies</th>
+  </tr>
+  <tr>
+    <td valign="top"><img src="docs/screenshots/cfo-balance-sheet-roe.png" width="700" alt="Desktop Return on Equity analysis with DuPont equation"></td>
+    <td valign="top"><img src="docs/screenshots/mobile-roe.png" width="245" alt="Mobile Return on Equity analysis with two by two KPI cards and the DuPont formula"></td>
+  </tr>
+</table>
 
 ## How it's built
 
@@ -67,14 +105,27 @@ code without credentials or internal names, builds it and scans it, so this copy
 - **Assumptions and sensitivity:** open [Analytical evidence & sensitivity](https://thejacobbennett.github.io/finance-insights-reporting/docs/analytical-defensibility/) directly, or select **Sensitivity analysis** on Home or **Start here → Analytical evidence & sensitivity** in Docs. A separate two-entity calendar-year lab uses a synthetic ledger for June 2025 only, distinct from Summit Ridge's July–June fiscal year and recorded results. Change revenue and cost to see the effect on gross margin.
 - **Reproduction:** [worked finance case](https://github.com/thejacobbennett/enterprise-analytics-playbook/blob/main/reference-implementations/finance-model/defensibility-case.md) publishes the ledger, inputs, independent calculations, and expected results. Run `pnpm test` to compare the browser calculation with those results and check denominator handling; `pnpm build` validates the app build. Neither test runs the Power BI engine.
 
+<table>
+  <tr>
+    <th>Mobile · Home</th>
+    <th>Mobile · Accounting options</th>
+    <th>Mobile · Sensitivity analysis</th>
+  </tr>
+  <tr>
+    <td valign="top"><img src="docs/screenshots/mobile-home.png" width="245" alt="Finance demo mobile home page with sensitivity analysis link"></td>
+    <td valign="top"><img src="docs/screenshots/mobile-accounting-filters.png" width="245" alt="Mobile filter pane showing Period 013, closed periods and intercompany elimination controls"></td>
+    <td valign="top"><img src="docs/screenshots/mobile-sensitivity.png" width="245" alt="Interactive sensitivity example on a phone showing revenue and cost assumptions and scenario results"></td>
+  </tr>
+</table>
+
 See the [Enterprise Analytics Playbook](https://github.com/thejacobbennett/enterprise-analytics-playbook), [Data Enablement Portal](https://github.com/thejacobbennett/data-enablement-portal) for model metadata and lineage, and [Reporting Studio](https://github.com/thejacobbennett/reporting-studio) for analytical review.
 
-## Screenshots
+## More desktop report views
 
-Captured from the live demo with **Industrial Materials** selected at 80% effective screen zoom.
+The retained segment-level desktop examples use **Industrial Materials** at 80% effective screen zoom and reflect the filter settings at the time of capture. The consolidated matrix and mobile captures above show the updated public demo (390 CSS-pixel WebKit phone viewport, default all-company scope where applicable). The separate sensitivity lab uses its own synthetic example data.
 
 | | |
 |---|---|
-| ![CFO Summary](docs/screenshots/cfo-summary.png) | ![Income statement](docs/screenshots/pnl.png) |
+| ![CFO Summary](docs/screenshots/cfo-summary.png) | ![Financial Summary](docs/screenshots/pnl-summary.png) |
 | ![Cash Flow Analysis](docs/screenshots/cfo-cash-flow.png) | ![Unit Economics](docs/screenshots/analysis-unit-economics.png) |
 | ![Balance Sheet Analysis (MTD)](docs/screenshots/cfo-balance-sheet.png) | ![Expense Analysis](docs/screenshots/analysis-expense.png) |

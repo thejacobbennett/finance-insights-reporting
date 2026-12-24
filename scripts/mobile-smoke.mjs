@@ -78,6 +78,10 @@ try {
       const panel = page.locator('[data-slicer-panel="expanded"]');
       await panel.waitFor();
       await inViewport(panel, page, 'Expanded filters');
+      const companies = page.getByRole('region', { name: 'Search companies' });
+      const all = companies.getByRole('checkbox', { name: 'Select all', exact: true });
+      await all.waitFor({ timeout: 90000 });
+      await page.waitForFunction(() => [...document.querySelectorAll('[role="checkbox"]')].some(el => el.getAttribute('aria-checked') === 'true'), undefined, { timeout: 90000 });
       // These are available directly in Filters, even when report-context details are closed.
       const accounting = panel.locator('[data-accounting-options]');
       const labels = ['Display Period 013 Impact in Period 012 & Calculations', 'Only Show Closed Periods in Actuals', 'Eliminate intercompany'];
@@ -92,10 +96,6 @@ try {
         await toggle.setChecked(before);
         assert.equal(await shortcut.isChecked(), before, label + ' restored');
       }
-      const companies = page.getByRole('region', { name: 'Search companies' });
-      const all = companies.getByRole('checkbox', { name: 'Select all', exact: true });
-      await all.waitFor({ timeout: 90000 });
-      await page.waitForFunction(() => [...document.querySelectorAll('[role="checkbox"]')].some(el => el.getAttribute('aria-checked') === 'true'), undefined, { timeout: 90000 });
       await noPageOverflow(page);
       await page.screenshot({ path: `${out}/${name}-filters.png` });
       await page.getByRole('button', { name: 'Collapse filters' }).click();

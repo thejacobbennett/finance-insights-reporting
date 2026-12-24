@@ -280,6 +280,7 @@ function RoeView({
   const open = d(w.win?.cur.open, ko);
   const py = d(w.win?.py.close, kp);
   const bridge = open && cur ? roeBridge(open, cur) : undefined;
+  const movementChart = useElementWidth();
   const pctFmt = (v: number) => `${v < 0 ? '(' : ''}${Math.abs(v * 100).toFixed(2)}%${v < 0 ? ')' : ''}`;
   const tile = (title: string, key: keyof Dupont, kind: Kind) => (
     <MiniKpi
@@ -289,7 +290,7 @@ function RoeView({
     />
   );
   const op = (s: string) => (
-    <span aria-hidden className="self-center text-2xl font-light text-muted">
+    <span aria-hidden data-roe-operator className="self-center text-2xl font-light text-muted">
       {s}
     </span>
   );
@@ -308,8 +309,9 @@ function RoeView({
     }
   }
   return (
-    <div className="flex flex-col gap-3">
-      <div className="grid gap-2 items-stretch" style={{ gridTemplateColumns: '1fr auto 1fr auto 1fr auto 1fr' }}>
+    <div data-roe-layout className="flex flex-col gap-3 min-w-0">
+      <p data-roe-formula className="text-[11px] text-muted leading-snug">ROE = net margin × asset turnover × financial leverage</p>
+      <div data-roe-grid className="grid gap-2 items-stretch">
         {tile('Return on Equity', 'roe', 'pct')}
         {op('=')}
         {tile('Net Margin', 'margin', 'pct')}
@@ -326,10 +328,12 @@ function RoeView({
           />
         </Card>
         <Card title="ROE Movement" note={`${texts.openText} → ${texts.closeText}`}>
+          <div ref={movementChart.ref} className="min-w-0">
           {bridge ? (
-            <Waterfall
+            movementChart.width > 0 && <Waterfall
               height={220}
-              width={520}
+              width={Math.min(movementChart.width, 520)}
+              textSize={movementChart.width < 500 ? 10 : 8.5}
               format={pctFmt}
               axisFormat={(v) => `${Math.round(v * 1000) / 10}%`}
               steps={[
@@ -343,6 +347,7 @@ function RoeView({
           ) : (
             <p className="text-xs text-muted">Opening balance not available.</p>
           )}
+          </div>
         </Card>
       </div>
     </div>

@@ -250,3 +250,33 @@ html[data-ui='modern'][data-mode='dark'] .float-hscroll {
   /* Touch scrolling is native; desktop resize and duplicate scrollbar affordances aren't useful here. */
   .float-hscroll { display: none !important; }
 }
+
+/* The DuPont equation must respond to the actual report width (including an
+   expanded filter pane), not squeeze four fixed-width tiles onto a phone. */
+[data-roe-layout] { container: roe-layout / inline-size; }
+[data-roe-grid] { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); }
+[data-roe-formula] { display: none; }
+@container roe-layout (max-width: 839px) {
+  [data-roe-grid] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-roe-operator] { display: none; }
+  [data-roe-formula] { display: block; margin-bottom: -5px; }
+  html[data-ui='modern'] [data-roe-grid] [data-modern-kpi] {
+    border-radius: 8px;
+    padding: 10px;
+  }
+  [data-roe-grid] [data-modern-kpi] > div:first-child {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  [data-roe-grid] [data-modern-kpi] > div:first-child > span:first-child { display: none; }
+  [data-roe-grid] [data-modern-kpi] > div:first-child > p {
+    max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+  }
+  [data-roe-grid] [data-modern-kpi] [data-modern-value] {
+    font-size: 23px; white-space: normal; overflow: visible; text-overflow: clip;
+  }
+  [data-roe-grid] [data-modern-kpi] .whitespace-nowrap,
+  [data-roe-grid] [data-kpi-compare] .whitespace-nowrap { white-space: normal; overflow-wrap: anywhere; }
+}

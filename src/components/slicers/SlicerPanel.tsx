@@ -35,7 +35,7 @@ interface Props {
  * state, open branches and scroll position as you move between pages.
  */
 export function SlicerPanel({ views, children }: Props) {
-  const { filters, setFilters, resetKey } = useReport();
+  const { filters, setFilters, initialScope, setInitialScope } = useReport();
   const { width, asideRef, handleProps } = useResizableWidth();
   const [collapsed, setCollapsed] = useCollapsed();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -161,12 +161,22 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
     [companyTree]
   );
   useEffect(() => {
-    if (!PRESELECT_ALL || !companyTree.length || preselectedFor === resetKey) return;
-    preselectedFor = resetKey;
-    if (filters.companies.length || filters.profitCenters.length) return;
-    const all = companyTree.flatMap((n) => n.leaves);
-    setFilters({ companies: all, companyScope: companyScopeOf(all) });
-  }, [companyTree, filters.companies.length, filters.profitCenters.length, setFilters, companyScopeOf, resetKey]);
+    if (!PRESELECT_ALL || initialScope === 'ready') return;
+    if (filters.companies.length || filters.profitCenters.length) {
+      setInitialScope('ready');
+      return;
+    }
+    if (companyTree.length && !companies.loading && !companies.error) {
+      const all = companyTree.flatMap((n) => n.leaves);
+      setFilters({ companies: all, companyScope: companyScopeOf(all) });
+      setInitialScope('ready');
+      return;
+    }
+    // A real error or empty default list is actionable, not a request to choose a filter.
+    const unavailable = !!companiesError || (periodRows?.length === 0 && !periods.loading)
+      || (!!asOfKey && companies.rows?.length === 0 && !companies.loading);
+    setInitialScope(unavailable ? 'unavailable' : 'pending');
+  }, [initialScope, companyTree, filters.companies.length, filters.profitCenters.length, setFilters, companyScopeOf, setInitialScope, companies.loading, companies.error, companies.rows, companiesError, periodRows, periods.loading, asOfKey]);
 
   // Fitting the content never shrinks the panel between pages: the widest fit so far is its floor.
   useEffect(() => {
@@ -351,12 +361,6 @@ function Chevron({ dir }: { dir: 'left' | 'right' }) {
   );
 }
 
-/**
- * The Reset (resetKey) the static build last preselected every company for. Module-level, not a ref: clearing the
- * selection can remount the panel (pages swap in their "pick a company" notice), and a ref would reset with it and
- * preselect again, so "Select all" could never clear.
- */
-let preselectedFor: number | null = null;
 /** Session-wide panel state, so every page opens the panel the way the last one left it. */
 let sessionAutoMin = 0;
 let sessionScroll = 0;

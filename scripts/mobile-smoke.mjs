@@ -78,6 +78,20 @@ try {
       const panel = page.locator('[data-slicer-panel="expanded"]');
       await panel.waitFor();
       await inViewport(panel, page, 'Expanded filters');
+      // These are available directly in Filters, even when report-context details are closed.
+      const accounting = panel.locator('[data-accounting-options]');
+      const labels = ['Display Period 013 Impact in Period 012 & Calculations', 'Only Show Closed Periods in Actuals', 'Eliminate intercompany'];
+      for (const label of labels) {
+        const toggle = accounting.getByRole('checkbox', { name: label, exact: true });
+        await toggle.waitFor();
+        const before = await toggle.isChecked();
+        await toggle.setChecked(!before);
+        assert.equal(await toggle.isChecked(), !before, label + ' can be changed in Filters');
+        const shortcut = page.locator('[data-statement-context]').getByRole('checkbox', { name: label, exact: true, includeHidden: true });
+        assert.equal(await shortcut.isChecked(), !before, label + ' uses shared report filter state');
+        await toggle.setChecked(before);
+        assert.equal(await shortcut.isChecked(), before, label + ' restored');
+      }
       const companies = page.getByRole('region', { name: 'Search companies' });
       const all = companies.getByRole('checkbox', { name: 'Select all', exact: true });
       await all.waitFor({ timeout: 90000 });
@@ -138,6 +152,10 @@ try {
     const panel = page.locator('[data-slicer-panel="expanded"]');
     await panel.waitFor({ timeout: 60000 });
     await inViewport(panel, page, 'Desktop filters');
+    const options = panel.locator('[data-accounting-options]');
+    for (const label of ['Display Period 013 Impact in Period 012 & Calculations', 'Only Show Closed Periods in Actuals', 'Eliminate intercompany']) {
+      assert.ok(await options.getByRole('checkbox', { name: label, exact: true }).isVisible(), label + ' available in desktop Filters');
+    }
     await inViewport(page.locator('.report-body > main'), page, 'Desktop report content');
     await page.locator('table[data-financial-matrix] tbody td').first().waitFor({ timeout: 120000 });
     await page.screenshot({ path: `${out}/desktop-income.png` });

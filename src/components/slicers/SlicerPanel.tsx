@@ -2,8 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 
 import { useReport } from '@/hooks/ReportContext';
 import { useMobileLayout } from '@/hooks/useMobileLayout';
-import { IntercompanyToggle, useLegendShown } from '@/components/ScopeBar';
-import { hasFeature } from '@/profile';
+import { LegendToggles } from '@/components/ScopeBar';
 import { PRESELECT_ALL } from '@/services/staticData';
 import { useDax } from '@/hooks/useDax';
 import {
@@ -37,7 +36,6 @@ interface Props {
  */
 export function SlicerPanel({ views, children }: Props) {
   const { filters, setFilters, resetKey } = useReport();
-  const legendShown = useLegendShown();
   const { width, asideRef, handleProps } = useResizableWidth();
   const [collapsed, setCollapsed] = useCollapsed();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -259,6 +257,13 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
           />
         </section>
 
+        <section data-accounting-options aria-label="Accounting options">
+          <SlicerHeader>Accounting options</SlicerHeader>
+          <div className="mt-1.5">
+            <LegendToggles />
+          </div>
+        </section>
+
         {views && (
           <section>
             <SlicerHeader loading={!views.options.length}>Report View</SlicerHeader>
@@ -303,12 +308,6 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
           onRetry={retryLists}
           emptyText={asOfKey ? 'No profit centers with actual postings this fiscal year.' : undefined}
         />
-        {/* Beside the period toggles at the top of the page when the page shows them; here otherwise. */}
-        {hasFeature('intercompany') && !legendShown && (
-          <div className="text-[11.5px] text-gray-700">
-            <IntercompanyToggle />
-          </div>
-        )}
       </div>
 
       <div className="px-3 py-2.5 border-t border-line">

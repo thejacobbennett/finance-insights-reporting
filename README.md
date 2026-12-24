@@ -62,6 +62,15 @@ Pushes to `main` deploy to GitHub Pages (`.github/workflows/pages.yml`).
 The source lives in a private repository and is exported here by a script that records fresh results, copies the
 code without credentials or internal names, builds it and scans it, so this copy follows the live app.
 
+## Analytical evidence and boundaries
+
+- **Source and freshness:** the public app replays recorded synthetic query responses from `public/fixtures/`; its refresh label describes the recorded model, not current data.
+- **Definitions and scope:** use in-app Docs and metric tooltips to inspect DAX logic, units, time windows, company/profit-center selection, currency, and intercompany policy. Unrecorded queries show no result, not zero. The demo does not perform live model or RLS validation.
+- **Assumptions and sensitivity:** open [Analytical evidence & sensitivity](https://thejacobbennett.github.io/finance-insights-reporting/docs/analytical-defensibility) in Docs. A separate two-entity calendar-year lab uses a synthetic ledger through June 2025, distinct from Summit Ridge's July–June fiscal year and recorded results. Change revenue and cost to see the effect on gross margin.
+- **Reproduction:** [worked finance case](https://github.com/thejacobbennett/enterprise-analytics-playbook/blob/main/reference-implementations/finance-model/defensibility-case.md) publishes the ledger, inputs, independent calculations, and expected results. Run `pnpm test` to compare the browser calculation with those results and check denominator handling; `pnpm build` validates the app build. Neither test runs the Power BI engine.
+
+See the [Enterprise Analytics Playbook](https://github.com/thejacobbennett/enterprise-analytics-playbook), [Data Enablement Portal](https://github.com/thejacobbennett/data-enablement-portal) for model metadata and lineage, and [Reporting Studio](https://github.com/thejacobbennett/reporting-studio) for analytical review.
+
 ## Screenshots
 
 Captured from the live demo with **Industrial Materials** selected at 80% effective screen zoom.

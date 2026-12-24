@@ -1,0 +1,64 @@
+{
+  "contract": "finance-lab-v1",
+  "source": "data/Ledger.csv",
+  "scope": "All",
+  "period": "2025-06-30",
+  "scenario": "Actual",
+  "currency": "synthetic currency",
+  "baseline": {
+    "revenue": "3050.00",
+    "cost": "1742.00",
+    "gross_profit": "1308.00",
+    "gross_margin_pct": "42.89"
+  },
+  "breakdown": {
+    "All": {
+      "revenue": "3050.00",
+      "cost": "1742.00",
+      "gross_profit": "1308.00",
+      "gross_margin_pct": "42.89"
+    },
+    "North": {
+      "revenue": "1425.00",
+      "cost": "821.00",
+      "gross_profit": "604.00",
+      "gross_margin_pct": "42.39"
+    },
+    "South": {
+      "revenue": "1625.00",
+      "cost": "921.00",
+      "gross_profit": "704.00",
+      "gross_margin_pct": "43.32"
+    }
+  },
+  "scenarios": [
+    {
+      "revenue_change_pct": 0,
+      "cost_change_pct": 0,
+      "revenue": "3050.00",
+      "cost": "1742.00",
+      "gross_profit": "1308.00",
+      "gross_margin_pct": "42.89",
+      "margin_delta_pp": "0.00"
+    },
+    {
+      "revenue_change_pct": 5,
+      "cost_change_pct": 2,
+      "revenue": "3202.50",
+      "cost": "1776.84",
+      "gross_profit": "1425.66",
+      "gross_margin_pct": "44.52",
+      "margin_delta_pp": "1.63"
+    },
+    {
+      "revenue_change_pct": -5,
+      "cost_change_pct": 2,
+      "revenue": "2897.50",
+      "cost": "1776.84",
+      "gross_profit": "1120.66",
+      "gross_margin_pct": "38.68",
+      "margin_delta_pp": "-4.21"
+    }
+  ],
+  "notes": "Independent arithmetic from invented ledger; not a live model or Summit Ridge reporting data."
+}

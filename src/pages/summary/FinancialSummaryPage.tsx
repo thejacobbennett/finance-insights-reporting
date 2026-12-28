@@ -4,7 +4,6 @@ import { ComboTrend } from '@/components/charts/ComboTrend';
 import { SegmentedButtons } from '@/components/ChartCard';
 import { Card } from '@/components/cfo/ui';
 import { FINANCIAL_SUMMARY_HELP } from '@/components/help/pageDefinitions';
-import { LoadingIndicator } from '@/components/LoadingIndicator';
 import { ReportLayout } from '@/components/ReportLayout';
 import { ScopeChip } from '@/components/ScopeBar';
 import { SlicerPanel } from '@/components/slicers/SlicerPanel';
@@ -14,13 +13,10 @@ import { useDax } from '@/hooks/useDax';
 import { toNumber } from '@/lib/format';
 import { TIME_OPTIONS } from '@/services/financials/dashboards';
 import { headerQuery } from '@/services/financials/dax';
-import { runDax } from '@/services/financials/runDax';
 import {
-  bareName,
   calendarRange,
   rowArgs,
   segmentPrefix,
-  SUMMARY_LEVELS,
   SUMMARY_METRICS,
   summaryHeaderQuery,
   summaryMatrixQuery,
@@ -30,9 +26,9 @@ import {
 } from '@/services/summary/dax';
 
 import { SummaryHeading } from './SummaryHeading';
+import { singleSummarySegment, summaryMatrixRows, summaryRowKey as key } from './summaryHierarchy';
 
 type Row = Record<string, unknown>;
-const key = (path: string[]) => path.join('\u0001');
 const thousands = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 /** The report's matrix format: thousands, a minus sign for negatives. */
 const k = (v: number | null) => (v === null ? '' : thousands.format(Math.round(v / 1000)).replace('-0', '0'));
@@ -59,16 +55,22 @@ function Content() {
   /** The PY comparison window: the same periods a fiscal year earlier. */
   const priorWindow = `FY ${Number(h?.fy ?? 0) - 1} Period ${period} ${TIME_SHORT[time]}`;
 
-  // ---- Matrix: Segment rows and the total first; a row's children when it is expanded.
+  // ---- Matrix: groups are the lowest reporting grain; a single segment is implicit.
+  const singleSegment = singleSummarySegment(h?.segments);
+  const hierarchyLabel = singleSegment ? 'Company Group (000’s)' : 'Segment › Company Group (000’s)';
   const sig = JSON.stringify([filters, time, compare]);
-  const [nodes, setNodes] = useState<Record<string, Row[]>>({});
+  const scopeSig = JSON.stringify([filters.companies, filters.companyScope, filters.profitCenters, filters.profitCenterScope]);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const top = useDax(summaryMatrixQuery(filters, time, compare, 0));
+  const segments = useDax(summaryMatrixQuery(filters, time, compare, 0));
+  const groups = useDax(summaryMatrixQuery(filters, time, compare, 1));
   const total = useDax(summaryMatrixQuery(filters, time, compare, null));
-  useEffect(() => {
-    setNodes({});
-    setExpanded(new Set());
-  }, [sig]);
+  const top = singleSegment ? groups : segments;
+  const matrixLoading = head.loading || top.loading || total.loading || (expanded.size > 0 && groups.loading);
+  const matrixError = top.error ?? (expanded.size > 0 ? groups.error : undefined);
+
+  useEffect(() => setExpanded(new Set()), [sig]);
+  useEffect(() => setPicked(null), [scopeSig]);
+
   const toggle = (path: string[]) => {
     const id = key(path);
     setExpanded((e) => {
@@ -77,17 +79,6 @@ function Content() {
       else n.add(id);
       return n;
     });
-    if (!nodes[id])
-      runDax(summaryMatrixQuery(filters, time, compare, path.length, path)).then(
-        (rows) => setNodes((x) => ({ ...x, [id]: rows })),
-        () => setNodes((x) => ({ ...x, [id]: [] }))
-      );
-  };
-  const rowsOf = (path: string[]): Row[] => {
-    const list = path.length ? nodes[key(path)] : top.rows;
-    const col = bareName(SUMMARY_LEVELS[path.length]);
-    // Rows that would read 0 (or blank) all the way across, in thousands, are left out.
-    return [...(list ?? [])].filter((r) => r[col] !== null && r[col] !== '' && values(r).some((v) => v !== null && Math.abs(v) >= 500)).sort((a, b) => String(a[col]).localeCompare(String(b[col])));
   };
   const values = (r: Row | undefined) =>
     SUMMARY_METRICS.flatMap((_, i) => {
@@ -96,23 +87,21 @@ function Content() {
       return [a, c, a === null && c === null ? null : (a ?? 0) - (c ?? 0)];
     });
 
-  // Flattened visible rows, for rendering and the export table.
+  // Preserve the full segment/group path for chart filters, even when the segment is implicit.
   const visible = useMemo(() => {
-    const out: { path: string[]; row: Row; leaf: boolean }[] = [];
-    const walk = (path: string[]) => {
-      for (const r of rowsOf(path)) {
-        const p = [...path, String(r[bareName(SUMMARY_LEVELS[path.length])])];
-        out.push({ path: p, row: r, leaf: p.length === SUMMARY_LEVELS.length });
-        if (expanded.has(key(p))) walk(p);
-      }
-    };
-    walk([]);
-    return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- rowsOf reads these
-  }, [top.rows, nodes, expanded]);
+    const nonZero = (r: Row) => values(r).some((v) => v !== null && Math.abs(v) >= 500);
+    return summaryMatrixRows(
+      (segments.rows ?? []).filter(nonZero),
+      (groups.rows ?? []).filter(nonZero),
+      singleSegment,
+      expanded,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- values only reads the row
+  }, [segments.rows, groups.rows, singleSegment, expanded]);
+  const indent = (path: string[]) => Math.max(0, path.length - (singleSegment ? 2 : 1));
   useVisualTable({
-    columns: ['Segment › Group › Company (000’s)', ...SUMMARY_METRICS.flatMap((m) => [`${m.label} Actual`, `${m.label} ${compare}`, `${m.label} Δ`])],
-    rows: [...visible.map((v) => ['  '.repeat(v.path.length - 1) + v.path[v.path.length - 1], ...values(v.row).map((n) => (n === null ? null : Math.round(n / 1000)))]), ['Total', ...values(total.rows?.[0]).map((n) => (n === null ? null : Math.round(n / 1000)))]],
+    columns: [hierarchyLabel, ...SUMMARY_METRICS.flatMap((m) => [`${m.label} Actual`, `${m.label} ${compare}`, `${m.label} Δ`])],
+    rows: [...visible.map((v) => ['  '.repeat(indent(v.path)) + v.path[v.path.length - 1], ...values(v.row).map((n) => (n === null ? null : Math.round(n / 1000)))]), ['Total', ...values(total.rows?.[0]).map((n) => (n === null ? null : Math.round(n / 1000)))]],
     kind: 'number',
   });
 
@@ -165,11 +154,11 @@ function Content() {
           <SegmentedButtons label="Value Displayed" options={TIME_OPTIONS} value={time} onChange={setTime} />
         </SummaryHeading>
 
-        <Card title="Financial Summary" note={`Thousands · ${TIME_SHORT[time]} · Actual, ${compare === 'PY' && h ? `PY (${priorWindow})` : compare} and Δ · click a metric or a row to chart it`} loading={top.loading || total.loading}>
-          {top.error ? (
+        <Card title="Financial Summary" note={`Thousands · ${TIME_SHORT[time]} · Actual, ${compare === 'PY' && h ? `PY (${priorWindow})` : compare} and Δ · click a metric or a row to chart it`} loading={matrixLoading}>
+          {matrixError ? (
             <p className="text-xs text-red-700">
-              {top.error.message}{' '}
-              <button type="button" onClick={top.retry} className="underline font-semibold">
+              {matrixError.message}{' '}
+              <button type="button" onClick={() => { if (top.error) top.retry(); else groups.retry(); }} className="underline font-semibold">
                 Retry
               </button>
             </p>
@@ -197,7 +186,7 @@ function Content() {
                     })}
                   </tr>
                   <tr className="bg-[#53565A] text-white">
-                    <th className="text-left px-2 py-1 font-semibold">Segment › Group › Company (000’s)</th>
+                    <th className="text-left px-2 py-1 font-semibold">{hierarchyLabel}</th>
                     {SUMMARY_METRICS.flatMap((m) =>
                       ['Actual', compare, 'Δ'].map((c, j) => (
                         <th key={`${m.label}${c}`} className={`px-2 py-1 font-semibold text-right ${j === 0 ? 'border-l border-white/30' : ''}`}>
@@ -219,7 +208,7 @@ function Content() {
                         className={`border-t border-line/70 cursor-pointer ${on ? 'bg-brand-soft' : picked ? 'opacity-60 hover:opacity-100' : 'hover:bg-soft'}`}
                         title="Click to show this row in the chart"
                       >
-                        <td className="px-2 py-1 whitespace-nowrap" style={{ paddingLeft: 8 + (path.length - 1) * 16 }}>
+                        <td className="px-2 py-1 whitespace-nowrap" style={{ paddingLeft: 8 + indent(path) * 16 }}>
                           {!leaf ? (
                             <button
                               type="button"
@@ -234,10 +223,9 @@ function Content() {
                               {expanded.has(id) ? '−' : '+'}
                             </button>
                           ) : (
-                            <span className="mr-1 inline-block w-3.5" />
+                            !singleSegment && <span className="mr-1 inline-block w-3.5" />
                           )}
                           {path[path.length - 1]}
-                          {expanded.has(id) && !nodes[id] && <LoadingIndicator label="" />}
                         </td>
                         {values(row).map((v, j) => (
                           <td key={j} className={`px-2 py-1 text-right ${j % 3 === 0 ? 'border-l border-line' : ''}`}>
@@ -247,7 +235,7 @@ function Content() {
                       </tr>
                     );
                   })}
-                  {!visible.length && !top.loading && (
+                  {!visible.length && !matrixLoading && (
                     <tr>
                       <td colSpan={1 + SUMMARY_METRICS.length * 3} className="px-2 py-3 text-muted">
                         No data for this selection.

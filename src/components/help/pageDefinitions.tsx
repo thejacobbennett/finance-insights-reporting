@@ -658,10 +658,10 @@ export const FINANCIAL_SUMMARY_HELP: PageHelp = {
       title: 'Financial Summary',
       intro: 'The ISL Financials Report’s “Financial Summary” page, for whatever companies and profit centers the sidebar selects; the title names the business segment when the selection sits in one.',
       items: [
-        ['Matrix', <>Revenue, gross margin, operating expenses, SG&amp;A, EBITDA and net income in thousands, by Company Group › Company › Profit Center, for the Time Displayed window: <Ref>[Act … SelectedTime]</Ref>, the Report View’s comparison and the difference (Δ).</>],
+        ['Matrix', <>Revenue, gross margin, operating expenses, SG&amp;A, EBITDA and net income in thousands, by Segment › Company Group, or directly by Company Group when one segment is selected, for the Time Displayed window: <Ref>[Act … SelectedTime]</Ref>, the Report View’s comparison and the difference (Δ).</>],
         ['Report View', <>Plan: <Ref>[Pln … SelectedTime]</Ref>. PY: the same window a year earlier, <Ref>[Act … SelectedTime Prior]</Ref>. SG&amp;A has no SelectedTime plan or prior in the model, so the page builds them from <Ref>[Pln SG&amp;A]</Ref> and <Ref>[Act SG&amp;A]</Ref> over the window, as the report’s own measures do.</>],
         ['Trend', <>The chart metric by fiscal period of the As Of year: actual months (dark, <Ref>[Act … YTD]</Ref>) through the As Of period, plan months (light, <Ref>[Pln … CY Total]</Ref>) after it, and running totals of the bars, the plan, the prior year (<Ref>[Act … PY Total]</Ref>) and the 3-year average (<Ref>[Act … CY Total 3 Year Avg]</Ref>). “All” shows net income, as the report does.</>],
-        ['Cross-filter', 'Click a metric heading (Revenue, Gross Margin…) to chart that metric, and a matrix row to show that company group, company or profit center; click either again to clear.'],
+        ['Cross-filter', 'Click a metric heading (Revenue, Gross Margin…) to chart that metric, and a matrix row to show that segment or company group; click either again to clear.'],
       ],
     },
     SLICERS,

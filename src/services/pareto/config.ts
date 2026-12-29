@@ -89,10 +89,9 @@ const SEG = profile.volumeSegment.name;
 const PC = 'DIM_SAP_HIERARCHY_PCDEMO';
 const IS = 'DIM_SAP_HIERARCHY_1INCSTMT';
 const BS = 'DIM_SAP_HIERARCHY_7BALSHEET';
-/** Organisation fields, top down: segment › company group › company, then the profit center hierarchy. */
+/** Organisation fields, top down: segment › company, then the profit center hierarchy. */
 const ORG: ParetoDim[] = [
   { key: 'segment', label: 'Segment', column: 'DIM_COMPANY[Business Segment]', noun: 'segments' },
-  { key: 'group', label: 'Company Group', column: 'DIM_COMPANY[CompanyGroup]', noun: 'company groups' },
   { key: 'company', label: 'Company', column: 'DIM_COMPANY[CompanyNameWithCode]', noun: 'companies' },
   { key: 'pcl2', label: 'Profit Center Group', column: `${PC}[ProfitCenterL2]`, noun: 'profit center groups' },
   { key: 'pc', label: 'Profit Center', column: `${PC}[ProfitCenter]`, noun: 'profit centers' },

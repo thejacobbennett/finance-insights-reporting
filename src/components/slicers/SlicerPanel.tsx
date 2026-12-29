@@ -86,7 +86,7 @@ Last closed period: ${last ? periodName(last) : 'none'}${now}`] as [string, stri
       ),
     [closes.rows, asOfKey]
   );
-  // A company group or segment: its last closed period when every company under it has the same one.
+  // A segment: its last closed period when every company under it has the same one.
   const lastClosedOf = useMemo(
     () =>
       new Map(
@@ -133,7 +133,6 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
       buildTree(
         (companies.rows ?? []).map((r) => [
           String(r['Business Segment']),
-          String(r.CompanyGroup),
           String(r.CompanyNameWithCode),
         ])
       ),
@@ -155,7 +154,7 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
     (companies: string[]) => {
       const all = companyTree.flatMap((n) => n.leaves);
       return PRESELECT_ALL && companies.length && companies.length === all.length
-        ? { columns: [COMPANY_COLUMNS[2]], tuples: companies.map((c) => [c]), all: true }
+        ? { columns: [COMPANY_COLUMNS[1]], tuples: companies.map((c) => [c]), all: true }
         : toScope(companyTree, companies, COMPANY_COLUMNS);
     },
     [companyTree]
@@ -290,7 +289,7 @@ Last closed period: ${[...periods][0]} (all ${leaves.length} compan${leaves.leng
         {children}
 
         <TreeSlicer
-          title="Segment › Group › Co."
+          title="Segment › Company"
           searchLabel="Search companies"
           tree={companyTree}
           selected={filters.companies}

@@ -42,10 +42,10 @@ const SLICERS: HelpSectionDef = {
       </>,
     ],
     [
-      'Segment › Group › Co.',
+      'Segment › Company',
       <>
-        <Ref>DIM_COMPANY</Ref> Business Segment › CompanyGroup › CompanyNameWithCode. As in Power BI, a fully selected branch
-        filters at that branch’s level (a whole group filters the group, not its companies). Nothing selected = all companies.
+        <Ref>DIM_COMPANY</Ref> Business Segment › CompanyNameWithCode. As in Power BI, a fully selected branch
+        filters at that branch’s level (a whole segment filters the segment, not its companies). Nothing selected = all companies.
       </>,
     ],
     [
@@ -658,10 +658,10 @@ export const FINANCIAL_SUMMARY_HELP: PageHelp = {
       title: 'Financial Summary',
       intro: 'The ISL Financials Report’s “Financial Summary” page, for whatever companies and profit centers the sidebar selects; the title names the business segment when the selection sits in one.',
       items: [
-        ['Matrix', <>Revenue, gross margin, operating expenses, SG&amp;A, EBITDA and net income in thousands, by Segment › Company Group, or directly by Company Group when one segment is selected, for the Time Displayed window: <Ref>[Act … SelectedTime]</Ref>, the Report View’s comparison and the difference (Δ).</>],
+        ['Matrix', <>Revenue, gross margin, operating expenses, SG&amp;A, EBITDA and net income in thousands, by Segment › Company, or directly by Company when one segment is selected, for the Time Displayed window: <Ref>[Act … SelectedTime]</Ref>, the Report View’s comparison and the difference (Δ).</>],
         ['Report View', <>Plan: <Ref>[Pln … SelectedTime]</Ref>. PY: the same window a year earlier, <Ref>[Act … SelectedTime Prior]</Ref>. SG&amp;A has no SelectedTime plan or prior in the model, so the page builds them from <Ref>[Pln SG&amp;A]</Ref> and <Ref>[Act SG&amp;A]</Ref> over the window, as the report’s own measures do.</>],
         ['Trend', <>The chart metric by fiscal period of the As Of year: actual months (dark, <Ref>[Act … YTD]</Ref>) through the As Of period, plan months (light, <Ref>[Pln … CY Total]</Ref>) after it, and running totals of the bars, the plan, the prior year (<Ref>[Act … PY Total]</Ref>) and the 3-year average (<Ref>[Act … CY Total 3 Year Avg]</Ref>). “All” shows net income, as the report does.</>],
-        ['Cross-filter', 'Click a metric heading (Revenue, Gross Margin…) to chart that metric, and a matrix row to show that segment or company group; click either again to clear.'],
+        ['Cross-filter', 'Click a metric heading (Revenue, Gross Margin…) to chart that metric, and a matrix row to show that segment or company; click either again to clear.'],
       ],
     },
     SLICERS,
@@ -678,7 +678,7 @@ export const FINANCIAL_ANALYZER_HELP: PageHelp = {
       intro: 'The ISL Financials Report’s “Financial Analyzer” page, for whatever companies and profit centers the sidebar selects.',
       items: [
         ['KPI cards', <>Gross margin, expenses before taxes &amp; interest, operating income, EBITDA and net income for the Time Displayed window (<Ref>[Act … SelectedTime]</Ref>), against plan and the same window last year. Arrows follow the change; green is favourable (lower expenses are favourable). Click a card to chart that KPI.</>],
-        ['By company', 'The selected KPI by Company Group, Company or Profit Center level (View by). Report View “Δ vs Plan” shows actual less plan.'],
+        ['By company', 'The selected KPI by Company or Profit Center level (View by). Report View “Δ vs Plan” shows actual less plan.'],
         ['Revenue & Expense Summary', <>Revenues, cost of sales and expenses with the sign switched (<Ref>-[Act SelectedTime]</Ref>), so they add up to net income in the header. Click a line to drill to the lines beneath it.</>],
         ['12 Mth Trend', <>The selected KPI month by month for the 12 months to the As Of period (<Ref>[Act … R12]</Ref> by <Ref>DATE_FISCALPERIOD_TRENDS</Ref>).</>],
         ['Cross-filter', 'A company bar filters the cards, the Revenue & Expense Summary and the trend. A trend month shows that month in the company chart and the Revenue & Expense Summary (the cards keep the window). Click again, or the chip, to clear.'],
@@ -860,7 +860,7 @@ export const PARETO_HELP: PageHelp = {
       items: [
         ['Analyze', 'What is ranked: revenue, costs, variances (unfavourable only), balances, working-capital movements, cash flow lines or volume, depending on the section. Hover the list for each one’s measure.'],
         ['Account-based measures', 'Income statement: Revenue, Cost of Sales, Operating Expense, Expenses, Marketing, G&A, D&A, all operating expenses, Other income, Interest and Taxes — the P&L Analysis account nodes. Balance sheet: Total Assets, Liabilities, Equity and each statement line. Ranked by an account field they read the ledger (FACT_SAP_PCA01) or [Act (Balance Sheet)] for that grouping; costs and other negative groupings are ranked by size.'],
-        ['Ranked by', 'Company, company group and profit-center levels for every measure; account-based measures also by account field (income statement Account L3 / L4, balance sheet Level 3 / 4 / 5) down to GL account; cash flow statement lines by line. Items with the opposite sign (a loss, a favourable variance, a release, a contra account) are left out of the ranking and noted.'],
+        ['Ranked by', 'Company and profit-center levels for every measure; account-based measures also by account field (income statement Account L3 / L4, balance sheet Level 3 / 4 / 5) down to GL account; cash flow statement lines by line. Items with the opposite sign (a loss, a favourable variance, a release, a contra account) are left out of the ranking and noted.'],
         ['Cutoff', 'The share of the total the “vital few” must reach (0–100%, 80% by default): the fewest items, largest first, that together reach it.'],
         ['Time', 'Income, cash flow and volume measures use Time Displayed ending at the As Of period; balances are at the As Of period; movements run from the window’s opening balance to its close.'],
       ],

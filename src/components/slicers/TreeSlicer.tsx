@@ -31,7 +31,7 @@ export function buildTree(rows: string[][]): TreeNode[] {
  * Expresses a leaf selection the way Power BI's hierarchy slicer filters:
  * fully selected branches collapse to their node, and the filter uses the
  * columns down to the deepest level that is actually selected. A whole
- * Company Group therefore filters (Segment, Group); mixing a group with a
+ * segment therefore filters Segment; mixing a segment with a
  * single company from elsewhere filters at company level.
  */
 export function toScope(tree: TreeNode[], selected: string[], columns: string[]): HierarchyScope | undefined {
@@ -52,7 +52,7 @@ export function toScope(tree: TreeNode[], selected: string[], columns: string[])
   };
   walk(tree, []);
   // Filter at the deepest selected level; shallower picks expand to their
-  // descendants at that level (ISL + one Company Group → Group-level tuples).
+  // descendants at that level (one segment + one company elsewhere → company-level tuples).
   const depth = Math.max(...collapsed.map((c) => c.path.length));
   const expand = (node: TreeNode, path: string[]): string[][] =>
     path.length === depth ? [path] : node.children.flatMap((c) => expand(c, [...path, c.label]));
@@ -74,7 +74,7 @@ interface Props {
   marks?: Map<string, LeafMark>;
   /** Hover text for a leaf's row (keyed by leaf value), e.g. a company's last closed period. */
   hints?: Map<string, string>;
-  /** Hover text for a branch (company group, segment…) from the leaves under it; undefined shows none. */
+  /** Hover text for a branch (segment, profit center group…) from the leaves under it; undefined shows none. */
   branchHint?: (label: string, leaves: string[]) => string | undefined;
   /** Leaves tied to another slicer's selection (e.g. companies the selected profit centers post to): tinted rows, without filtering. */
   related?: Set<string>;

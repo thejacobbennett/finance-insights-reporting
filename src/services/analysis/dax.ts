@@ -108,13 +108,12 @@ export const unitLinesQuery = (scope: Scope, w: YearWindow, level: UnitLevel, dr
     { groupBy: [UNIT_LEVEL[level].column, `${D}[FiscalYear]`], scope, periods: windowPeriods(w), where: drillWhere(drill), measures: LINE_MEASURES }
   );
 
-/** The level a unit rolls up to (profit center → division, rollup → division, division → company → group → segment). */
+/** The level a unit rolls up to (profit center → division, rollup → division, division → company → segment). */
 export const PARENT_LEVEL: Partial<Record<UnitLevel, UnitLevel>> = {
   pc: 'division',
   rollup: 'division',
   division: 'company',
-  company: 'group',
-  group: 'segment',
+  company: 'segment',
 };
 
 /** Each unit at `level` with its parent unit, for the "Parent" column. */

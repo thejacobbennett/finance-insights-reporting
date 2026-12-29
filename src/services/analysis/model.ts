@@ -77,7 +77,7 @@ export const PROFIT_BUILD: LineKey[] = ['rev', 'gm', 'ebitda', 'tc', 'niat'];
 // Units (the "by profit center" breakdowns)
 // ---------------------------------------------------------------------------
 
-export type UnitLevel = 'segment' | 'group' | 'company' | 'division' | 'rollup' | 'pc';
+export type UnitLevel = 'segment' | 'company' | 'division' | 'rollup' | 'pc';
 
 export interface UnitLevelDef {
   key: UnitLevel;
@@ -91,7 +91,6 @@ export interface UnitLevelDef {
  */
 export const UNIT_LEVELS: UnitLevelDef[] = [
   { key: 'segment', label: 'Segment', column: 'DIM_COMPANY[Business Segment]' },
-  { key: 'group', label: 'Company group', column: 'DIM_COMPANY[CompanyGroup]' },
   { key: 'company', label: 'Company', column: 'DIM_COMPANY[CompanyNameWithCode]' },
   { key: 'division', label: 'Division', column: 'DIM_SAP_HIERARCHY_PCDEMO[ProfitCenterL3]' },
   { key: 'rollup', label: 'Rollup', column: 'DIM_SAP_HIERARCHY_PCDEMO[ProfitCenterL4]' },

@@ -65,7 +65,7 @@ function Content() {
   const { filters, time, setTime } = useReport();
   const [view, setView] = useState<AnalyzerView>('Actuals');
   const [kpiIndex, setKpiIndex] = useState(3); // EBITDA, as the report opens
-  const [viewBy, setViewBy] = useState<ViewByLevel>('Company Group');
+  const [viewBy, setViewBy] = useState<ViewByLevel>('Company');
   /** Cross-filters: a company-chart bar, and a trend month. */
   const [category, setCategory] = useState<string>();
   const [month, setMonth] = useState<PickedMonth>();

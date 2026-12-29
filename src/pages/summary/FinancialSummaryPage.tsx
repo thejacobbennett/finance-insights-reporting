@@ -55,18 +55,18 @@ function Content() {
   /** The PY comparison window: the same periods a fiscal year earlier. */
   const priorWindow = `FY ${Number(h?.fy ?? 0) - 1} Period ${period} ${TIME_SHORT[time]}`;
 
-  // ---- Matrix: groups are the lowest reporting grain; a single segment is implicit.
+  // ---- Matrix: companies are the lowest reporting grain; a single segment is implicit.
   const singleSegment = singleSummarySegment(h?.segments);
-  const hierarchyLabel = singleSegment ? 'Company Group (000’s)' : 'Segment › Company Group (000’s)';
+  const hierarchyLabel = singleSegment ? 'Company (000’s)' : 'Segment › Company (000’s)';
   const sig = JSON.stringify([filters, time, compare]);
   const scopeSig = JSON.stringify([filters.companies, filters.companyScope, filters.profitCenters, filters.profitCenterScope]);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const segments = useDax(summaryMatrixQuery(filters, time, compare, 0));
-  const groups = useDax(summaryMatrixQuery(filters, time, compare, 1));
+  const companies = useDax(summaryMatrixQuery(filters, time, compare, 1));
   const total = useDax(summaryMatrixQuery(filters, time, compare, null));
-  const top = singleSegment ? groups : segments;
-  const matrixLoading = head.loading || top.loading || total.loading || (expanded.size > 0 && groups.loading);
-  const matrixError = top.error ?? (expanded.size > 0 ? groups.error : undefined);
+  const top = singleSegment ? companies : segments;
+  const matrixLoading = head.loading || top.loading || total.loading || (expanded.size > 0 && companies.loading);
+  const matrixError = top.error ?? (expanded.size > 0 ? companies.error : undefined);
 
   useEffect(() => setExpanded(new Set()), [sig]);
   useEffect(() => setPicked(null), [scopeSig]);
@@ -87,17 +87,17 @@ function Content() {
       return [a, c, a === null && c === null ? null : (a ?? 0) - (c ?? 0)];
     });
 
-  // Preserve the full segment/group path for chart filters, even when the segment is implicit.
+  // Preserve the full segment/company path for chart filters, even when the segment is implicit.
   const visible = useMemo(() => {
     const nonZero = (r: Row) => values(r).some((v) => v !== null && Math.abs(v) >= 500);
     return summaryMatrixRows(
       (segments.rows ?? []).filter(nonZero),
-      (groups.rows ?? []).filter(nonZero),
+      (companies.rows ?? []).filter(nonZero),
       singleSegment,
       expanded,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- values only reads the row
-  }, [segments.rows, groups.rows, singleSegment, expanded]);
+  }, [segments.rows, companies.rows, singleSegment, expanded]);
   const indent = (path: string[]) => Math.max(0, path.length - (singleSegment ? 2 : 1));
   useVisualTable({
     columns: [hierarchyLabel, ...SUMMARY_METRICS.flatMap((m) => [`${m.label} Actual`, `${m.label} ${compare}`, `${m.label} Δ`])],
@@ -158,7 +158,7 @@ function Content() {
           {matrixError ? (
             <p className="text-xs text-red-700">
               {matrixError.message}{' '}
-              <button type="button" onClick={() => { if (top.error) top.retry(); else groups.retry(); }} className="underline font-semibold">
+              <button type="button" onClick={() => { if (top.error) top.retry(); else companies.retry(); }} className="underline font-semibold">
                 Retry
               </button>
             </p>
@@ -177,7 +177,7 @@ function Content() {
                             aria-pressed={on}
                             onClick={() => setMetricName(on ? ALL : m.label)}
                             title={on ? 'Click to clear the chart filter' : `Click to chart ${m.label}`}
-                            className={`w-full px-2 py-1 font-semibold ${on ? '' : 'hover:bg-white/15'}`}
+                            className={`w-full px-1.5 py-1 font-semibold ${on ? '' : 'hover:bg-white/15'}`}
                           >
                             {m.label}
                           </button>
@@ -189,7 +189,7 @@ function Content() {
                     <th className="text-left px-2 py-1 font-semibold">{hierarchyLabel}</th>
                     {SUMMARY_METRICS.flatMap((m) =>
                       ['Actual', compare, 'Δ'].map((c, j) => (
-                        <th key={`${m.label}${c}`} className={`px-2 py-1 font-semibold text-right ${j === 0 ? 'border-l border-white/30' : ''}`}>
+                        <th key={`${m.label}${c}`} className={`px-1.5 py-1 font-semibold text-right ${j === 0 ? 'border-l border-white/30' : ''}`}>
                           {c}
                         </th>
                       ))
@@ -208,7 +208,7 @@ function Content() {
                         className={`border-t border-line/70 cursor-pointer ${on ? 'bg-brand-soft' : picked ? 'opacity-60 hover:opacity-100' : 'hover:bg-soft'}`}
                         title="Click to show this row in the chart"
                       >
-                        <td className="px-2 py-1 whitespace-nowrap" style={{ paddingLeft: 8 + indent(path) * 16 }}>
+                        <td className="px-2 py-1 min-w-[140px] max-w-[220px] whitespace-normal" style={{ paddingLeft: 8 + indent(path) * 16 }}>
                           {!leaf ? (
                             <button
                               type="button"
@@ -228,7 +228,7 @@ function Content() {
                           {path[path.length - 1]}
                         </td>
                         {values(row).map((v, j) => (
-                          <td key={j} className={`px-2 py-1 text-right ${j % 3 === 0 ? 'border-l border-line' : ''}`}>
+                          <td key={j} className={`px-1.5 py-1 text-right ${j % 3 === 0 ? 'border-l border-line' : ''}`}>
                             {k(v)}
                           </td>
                         ))}
@@ -248,7 +248,7 @@ function Content() {
                     <tr className="border-t-2 border-ink font-bold bg-[#D9D9D9]">
                       <td className="px-2 py-1">Total</td>
                       {values(total.rows[0]).map((v, j) => (
-                        <td key={j} className={`px-2 py-1 text-right ${j % 3 === 0 ? 'border-l border-line' : ''}`}>
+                        <td key={j} className={`px-1.5 py-1 text-right ${j % 3 === 0 ? 'border-l border-line' : ''}`}>
                           {k(v)}
                         </td>
                       ))}

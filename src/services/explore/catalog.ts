@@ -66,7 +66,6 @@ const period = (v: string) => (/^\d{3}$/.test(v) ? `P${v.slice(1)}` : v);
 
 const ALL_DIMS: DimField[] = [
   { id: 'segment', label: 'Business segment', group: 'Company', cols: [`${C}[Business Segment]`] },
-  { id: 'cgroup', label: 'Company group', group: 'Company', cols: [`${C}[CompanyGroup]`] },
   { id: 'company', label: 'Company', group: 'Company', cols: [`${C}[CompanyNameWithCode]`] },
   { id: 'pcl2', label: 'Profit center L2', group: 'Profit center', cols: [`${PC}[ProfitCenterL2]`] },
   { id: 'pcl3', label: 'Profit center L3', group: 'Profit center', cols: [`${PC}[ProfitCenterL3]`], desc: 'Divisions, e.g. "CR Granite Paving Operations".' },

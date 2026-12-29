@@ -24,12 +24,10 @@ export const TIME_SHORT: Record<TimeDisplayed, string> = { 'Current Month': 'MTD
 // Financial Summary
 // ---------------------------------------------------------------------------
 
-/** Rows of the summary matrix, top down: Segment › Company Group › Company › Profit Center. */
+/** Rows of the summary matrix, top down: Segment › Company. */
 export const SUMMARY_LEVELS = [
   'DIM_COMPANY[Business Segment]',
-  'DIM_COMPANY[CompanyGroup]',
   'DIM_COMPANY[CompanyNameWithCode]',
-  'DIM_SAP_HIERARCHY_PCDEMO[ProfitCenter]',
 ];
 export const bareName = (ref: string) => ref.replace(/^.*\[|\]$/g, '');
 
@@ -122,7 +120,7 @@ export function summaryMatrixQuery(f: Filters, t: TimeDisplayed, compare: Compar
   ]), { kind: 'summaryMatrix', f, t, compare, depth, under });
 }
 
-/** A matrix row picked for the chart: Segment, then Company Group, Company, Profit Center. */
+/** A matrix row picked for the chart: Segment, then Company. */
 export const rowArgs = (path: string[]) => path.map((v, i) => treatas([v], SUMMARY_LEVELS[i]));
 
 /**
@@ -229,7 +227,6 @@ export const kpiCardsQuery = (f: Filters, t: TimeDisplayed) =>
 
 /** The bar chart's "View by" levels (the report's CompanyPCHierParameter). */
 export const VIEW_BY = [
-  { label: 'Company Group', column: 'DIM_COMPANY[CompanyGroup]' },
   { label: 'Company', column: 'DIM_COMPANY[CompanyNameWithCode]' },
   { label: 'Profit Center L3', column: 'DIM_SAP_HIERARCHY_PCDEMO[ProfitCenterL3]' },
   { label: 'Profit Center L4', column: 'DIM_SAP_HIERARCHY_PCDEMO[ProfitCenterL4]' },

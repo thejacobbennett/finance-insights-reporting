@@ -9,11 +9,11 @@ import { STATEMENTS, TOGGLES, type StatementDef, type StatementKey } from './mod
 /**
  * A hierarchy-slicer selection expressed the way Power BI filters it: tuples
  * over the hierarchy's columns down to the deepest level actually selected.
- * Selecting a whole Company Group filters (Segment, Group) — not its companies —
+ * Selecting a whole segment filters Segment — not its companies —
  * which is what the model's "Selected…Text" measures read via ISFILTERED.
  */
 export interface HierarchyScope {
-  /** Hierarchy columns from the top, e.g. [Business Segment, CompanyGroup]; empty = no filter (Select all). */
+  /** Hierarchy columns from the top, e.g. [Business Segment, CompanyNameWithCode]; empty = no filter (Select all). */
   columns: string[];
   tuples: string[][];
   /** Every value is selected (even when the filter names each one, as the static build's does). */
@@ -44,7 +44,6 @@ export interface Filters {
 
 export const COMPANY_COLUMNS = [
   'DIM_COMPANY[Business Segment]',
-  'DIM_COMPANY[CompanyGroup]',
   'DIM_COMPANY[CompanyNameWithCode]',
 ];
 /** The profit center slicer's levels: Profit Center Group (ProfitCenterL2) › Profit Center. */
@@ -320,7 +319,7 @@ const postingsIn = (asOf?: number | null) =>
 const withPostings = (asOf?: number | null) => (asOf ? ' && [n] > 0' : '');
 
 /**
- * Business Segment > Company Group > Company, as the Company slicer shows it. With `asOf` (the As Of period's
+ * Business Segment > Company, as the Company slicer shows it. With `asOf` (the As Of period's
  * FISCPER), only companies with actual GL postings in that fiscal year to date. With `filter` (e.g. the Profit
  * Center slicer's), only companies whose postings fall under it.
  */
@@ -329,13 +328,13 @@ export const companyListQuery = (asOf?: number | null, filter?: string | null, p
 EVALUATE
 FILTER(
   SUMMARIZECOLUMNS(
-    DIM_COMPANY[Business Segment], DIM_COMPANY[CompanyGroup], DIM_COMPANY[CompanyNameWithCode],
+    DIM_COMPANY[Business Segment], DIM_COMPANY[CompanyNameWithCode],
     ${filter ? filter + ',' : ''}
     "f", [z_SlicerFilter]${postingsIn(asOf)}
   ),
   [f] <> BLANK() && NOT ISBLANK(DIM_COMPANY[Business Segment])${withPostings(asOf)}
 )
-ORDER BY DIM_COMPANY[Business Segment], DIM_COMPANY[CompanyGroup], DIM_COMPANY[CompanyNameWithCode]`;
+ORDER BY DIM_COMPANY[Business Segment], DIM_COMPANY[CompanyNameWithCode]`;
   // `pc`: the profit center pick `filter` was made from, which the static engine reads instead of the DAX.
   if (filter && !pc) return dax;
   return tagged(dax, { kind: 'companyList', asOf: asOf ?? null, pc: filter && pc ? pc : null });
@@ -379,11 +378,11 @@ const PC_COMPANIES_TEXT = `
 
 /** Header text measures shown above each matrix. */
 /** Slicer level → its label in the scope chip. */
-const SCOPE_LEVELS = ['Segment(s)', 'Company Group(s)', 'Company(s)'];
+const SCOPE_LABELS: Record<string, string> = { 'DIM_COMPANY[Business Segment]': 'Segment(s)', 'DIM_COMPANY[CompanyGroup]': 'Company Group(s)', 'DIM_COMPANY[CompanyNameWithCode]': 'Company(s)' };
 
 /**
  * The Company slicer's selection as the scope chip's text, at the level it was picked: "Segment(s): *" for everything,
- * else the segments, company groups or companies chosen ("+N more" past five). Null without a company selection.
+ * else the segments or companies chosen ("+N more" past five). Null without a company selection.
  */
 export function companyScopeText(f: Pick<Filters, 'companyScope'>): string | null {
   const s = f.companyScope;
@@ -391,7 +390,7 @@ export function companyScopeText(f: Pick<Filters, 'companyScope'>): string | nul
   if (s.all || !s.columns.length) return str('Segment(s): *');
   const names = [...new Set(s.tuples.map((t) => t[t.length - 1]))];
   const shown = names.length > 5 ? `${names.slice(0, 5).join(', ')} +${names.length - 5} more` : names.join(', ');
-  return str(`${SCOPE_LEVELS[s.columns.length - 1] ?? 'Company(s)'}: ${shown}`);
+  return str(`${SCOPE_LABELS[s.columns[s.columns.length - 1]] ?? 'Company(s)'}: ${shown}`);
 }
 
 export const headerQuery = (filters: Filters) => tagged(`

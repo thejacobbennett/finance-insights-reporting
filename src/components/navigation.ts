@@ -65,7 +65,7 @@ export const SECTIONS: NavSection[] = enabledOnly([
         pages: [
           { to: '/pnl', label: 'Matrix', desc: 'The income statement, drillable from lines to GL accounts.' },
           { to: '/pnl/dashboard', label: 'Dashboard', desc: 'KPI cards, the profit waterfall and trends.' },
-          { to: '/pnl/summary', label: 'Financial Summary', desc: 'Revenue to net income by segment and company group against plan or last year, with the year’s trend.' },
+          { to: '/pnl/summary', label: 'Financial Summary', desc: 'Revenue to net income by segment and company against plan or last year, with the year’s trend.' },
           { to: '/pnl/analyzer', label: 'Financial Analyzer', desc: 'KPI cards against plan and last year, the selected KPI by company, revenue and expense lines and a 12 month trend.' },
           { to: '/analysis/pnl', label: 'P&L Analysis', desc: 'Multi-year growth, margins, bridges and findings.' },
           { to: '/analysis/expense', label: 'Expense Analysis', desc: 'Where the cost base sits and how it is moving.' },

@@ -265,7 +265,7 @@ export function ReportLayout({
 /** Stands in for the page until a segment, company or profit center is selected. */
 function SelectionScrim() {
   const steps: [string, ReactNode][] = [
-    ['Choose a filter', <>Select a <b>company</b> or <b>company grouping</b> (segment or group), or a <b>profit center</b> or <b>profit center grouping</b>, for data to populate.</>],
+    ['Choose a filter', <>Select a <b>company</b> or <b>segment</b>, or a <b>profit center</b> or <b>profit center grouping</b>, for data to populate.</>],
     [
       'Add more',
       <>
@@ -288,7 +288,7 @@ function SelectionScrim() {
             <div className="min-w-0">
               <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted">No selection</p>
               <h2 className="text-[17px] font-bold text-ink leading-snug">Select what to report on</h2>
-              <p className="mt-1 text-[12.5px] leading-relaxed text-gray-600">This page loads as soon as a company or company grouping, or a profit center or profit center grouping, is chosen in the Filters panel on the left.</p>
+              <p className="mt-1 text-[12.5px] leading-relaxed text-gray-600">This page loads as soon as a company or segment, or a profit center or profit center grouping, is chosen in the Filters panel on the left.</p>
             </div>
           </div>
           <ol className="mt-5 space-y-3">

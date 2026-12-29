@@ -363,7 +363,7 @@ export function companyListSql(r: Extract<StaticRequest, { kind: 'companyList' }
   WHERE C.segment IS NOT NULL${pc ? ` AND ${pc}` : ''}
   GROUP BY ALL
 ) WHERE f IS NOT NULL${r.asOf ? ' AND n > 0' : ''}
-ORDER BY 1, 2, 3`;
+ORDER BY 1, 2`;
 }
 
 /** profitCenterListQuery. */

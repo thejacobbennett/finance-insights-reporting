@@ -20,8 +20,8 @@ across four segments, four currencies, and a July–June fiscal year. Every numb
     <th>Mobile · All companies</th>
   </tr>
   <tr>
-    <td valign="top"><img src="docs/screenshots/scorecard.png" width="700" alt="Financial Scorecard filtered to Industrial Materials"></td>
-    <td valign="top"><img src="docs/screenshots/mobile-scorecard.png" width="245" alt="Financial Scorecard on a phone with populated consolidated KPIs"></td>
+    <td valign="top"><img src="https://raw.githubusercontent.com/thejacobbennett/finance-insights-reporting/main/docs/screenshots/scorecard.png" width="700" alt="Financial Scorecard filtered to Industrial Materials"></td>
+    <td valign="top"><img src="https://raw.githubusercontent.com/thejacobbennett/finance-insights-reporting/main/docs/screenshots/mobile-scorecard.png" width="245" alt="Financial Scorecard on a phone with populated consolidated KPIs"></td>
   </tr>
 </table>
 
@@ -51,8 +51,8 @@ The phone layout uses compact report navigation, collapsible filters, a horizont
     <th>Mobile · Scrollable matrix</th>
   </tr>
   <tr>
-    <td valign="top"><img src="docs/screenshots/desktop-income-current.png" width="700" alt="Desktop income statement matrix with filter pane and numeric columns"></td>
-    <td valign="top"><img src="docs/screenshots/mobile-income-statement.png" width="245" alt="Mobile income statement matrix with pinned account names and visible current month and plan values"></td>
+    <td valign="top"><img src="https://raw.githubusercontent.com/thejacobbennett/finance-insights-reporting/main/docs/screenshots/desktop-income-current.png" width="700" alt="Desktop income statement matrix with filter pane and numeric columns"></td>
+    <td valign="top"><img src="https://raw.githubusercontent.com/thejacobbennett/finance-insights-reporting/main/docs/screenshots/mobile-income-statement.png" width="245" alt="Mobile income statement matrix with pinned account names and visible current month and plan values"></td>
   </tr>
 </table>
 
@@ -64,8 +64,8 @@ The phone layout uses compact report navigation, collapsible filters, a horizont
     <th>Mobile · All companies</th>
   </tr>
   <tr>
-    <td valign="top"><img src="docs/screenshots/cfo-balance-sheet-roe.png" width="700" alt="Desktop Return on Equity analysis with DuPont equation"></td>
-    <td valign="top"><img src="docs/screenshots/mobile-roe.png" width="245" alt="Mobile Return on Equity analysis with two by two KPI cards and the DuPont formula"></td>
+    <td valign="top"><img src="https://raw.githubusercontent.com/thejacobbennett/finance-insights-reporting/main/docs/screenshots/cfo-balance-sheet-roe.png" width="700" alt="Desktop Return on Equity analysis with DuPont equation"></td>
+    <td valign="top"><img src="https://raw.githubusercontent.com/thejacobbennett/finance-insights-reporting/main/docs/screenshots/mobile-roe.png" width="245" alt="Mobile Return on Equity analysis with two by two KPI cards and the DuPont formula"></td>
   </tr>
 </table>
 
@@ -112,9 +112,9 @@ code without credentials or internal names, builds it and scans it, so this copy
     <th>Mobile · Sensitivity analysis</th>
   </tr>
   <tr>
-    <td valign="top"><img src="docs/screenshots/mobile-home.png" width="245" alt="Finance demo mobile home page with sensitivity analysis link"></td>
-    <td valign="top"><img src="docs/screenshots/mobile-accounting-filters.png" width="245" alt="Mobile filter pane showing Period 013, closed periods and intercompany elimination controls"></td>
-    <td valign="top"><img src="docs/screenshots/mobile-sensitivity.png" width="245" alt="Interactive sensitivity example on a phone showing revenue and cost assumptions and scenario results"></td>
+    <td valign="top"><img src="https://raw.githubusercontent.com/thejacobbennett/finance-insights-reporting/main/docs/screenshots/mobile-home.png" width="245" alt="Finance demo mobile home page with sensitivity analysis link"></td>
+    <td valign="top"><img src="https://raw.githubusercontent.com/thejacobbennett/finance-insights-reporting/main/docs/screenshots/mobile-accounting-filters.png" width="245" alt="Mobile filter pane showing Period 013, closed periods and intercompany elimination controls"></td>
+    <td valign="top"><img src="https://raw.githubusercontent.com/thejacobbennett/finance-insights-reporting/main/docs/screenshots/mobile-sensitivity.png" width="245" alt="Interactive sensitivity example on a phone showing revenue and cost assumptions and scenario results"></td>
   </tr>
 </table>
 
@@ -126,6 +126,6 @@ The retained segment-level desktop examples use **Industrial Materials** at 80% 
 
 | | |
 |---|---|
-| ![CFO Summary](docs/screenshots/cfo-summary.png) | ![Financial Summary](docs/screenshots/pnl-summary.png) |
-| ![Cash Flow Analysis](docs/screenshots/cfo-cash-flow.png) | ![Unit Economics](docs/screenshots/analysis-unit-economics.png) |
-| ![Balance Sheet Analysis (MTD)](docs/screenshots/cfo-balance-sheet.png) | ![Expense Analysis](docs/screenshots/analysis-expense.png) |
+| ![CFO Summary](https://raw.githubusercontent.com/thejacobbennett/finance-insights-reporting/main/docs/screenshots/cfo-summary.png) | ![Financial Summary](https://raw.githubusercontent.com/thejacobbennett/finance-insights-reporting/main/docs/screenshots/pnl-summary.png) |
+| ![Cash Flow Analysis](https://raw.githubusercontent.com/thejacobbennett/finance-insights-reporting/main/docs/screenshots/cfo-cash-flow.png) | ![Unit Economics](https://raw.githubusercontent.com/thejacobbennett/finance-insights-reporting/main/docs/screenshots/analysis-unit-economics.png) |
+| ![Balance Sheet Analysis (MTD)](https://raw.githubusercontent.com/thejacobbennett/finance-insights-reporting/main/docs/screenshots/cfo-balance-sheet.png) | ![Expense Analysis](https://raw.githubusercontent.com/thejacobbennett/finance-insights-reporting/main/docs/screenshots/analysis-expense.png) |
